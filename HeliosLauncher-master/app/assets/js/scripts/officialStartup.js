@@ -30,7 +30,7 @@
         })
     })
     play.disabled = false
-    notice.textContent = 'Entre no mundo de Aurorion'
+    notice.textContent = ''
     document.body.dataset.startup = 'ready'
 
     let lastStatusCheck=0
@@ -47,16 +47,16 @@
             ])
             if (result && Number.isInteger(result.online) && Number.isInteger(result.max)) {
                 showStatus('online','Online')
-                label.textContent = 'JOGADORES'
+                label.textContent = 'jogadores'
                 count.textContent = result.online + '/' + result.max
             } else {
                 showStatus('unreachable','Sem resposta')
-                label.textContent = 'SERVIDOR'
+                label.textContent = ''
                 count.textContent = '—'
             }
         } catch {
             showStatus('unreachable','Sem resposta')
-            label.textContent = 'SERVIDOR'
+            label.textContent = ''
             count.textContent = '—'
         } finally {
             clearTimeout(timer)

@@ -16,7 +16,7 @@ The installer is a testing preview, not a stable or digitally signed release. Ke
 
 ## Development preview / Prévia de desenvolvimento
 
-Version **0.4.3** adds a local news and version-history panel, explicit reachability status, a gallery of up to eight optimized static wallpapers, reduced-motion preferences, display settings and on-demand read-only storage measurement. Windows test builds are available via [GitHub Actions](https://github.com/KouseDev/Aurorion/actions/workflows/build-windows.yml) once CI succeeds. The last published release remains 0.4.2 until a newer preview is reviewed and published.
+Version **0.5.0** introduces a compact sidebar, a clean home screen with server status and community links, independent news and events tabs, a dedicated appearance page, organized settings (including RAM and managed download concurrency), and the existing static wallpaper gallery. Windows test builds are available via [GitHub Actions](https://github.com/KouseDev/Aurorion/actions/workflows/build-windows.yml) once CI succeeds. The last published release remains 0.4.2 until a newer preview is reviewed and published.
 
 ## Features / Recursos
 

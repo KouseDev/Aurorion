@@ -25,7 +25,13 @@ function validate(input = {}, totalBytes) {
     const ram = selected?selected.ram:Number.isInteger(input.ram) ? Math.max(range.min, Math.min(range.max, Math.floor(input.ram / 512) * 512)) : range.recommended
     return { preset,ram,lowGraphics:selected?selected.lowGraphics:input.lowGraphics===true,closeAfterLaunch:input.closeAfterLaunch!==false, closeAfterOfficial:input.closeAfterOfficial===true,
         resolution:Object.hasOwn(RESOLUTIONS,input.resolution)?input.resolution:'default',
-        displayMode:['default','windowed','fullscreen'].includes(input.displayMode)?input.displayMode:'default' }
+        displayMode:['default','windowed','fullscreen'].includes(input.displayMode)?input.displayMode:'default',
+        downloadConcurrency:Number.isInteger(input.downloadConcurrency)&&input.downloadConcurrency>=1&&input.downloadConcurrency<=5?input.downloadConcurrency:'auto' }
+}
+function downloadConcurrency(settings,totalBytes=os.totalmem()){
+    const requested=settings?.downloadConcurrency
+    if(Number.isInteger(requested)&&requested>=1&&requested<=5)return requested
+    return limits(totalBytes).total<10000?3:5
 }
 const filePath = appData => path.join(appData, 'Aurorion', 'performance.json')
 async function read(appData) {
@@ -73,4 +79,4 @@ async function graphics(game, settings) {
     }
     await writeAtomic(file,next)
 }
-module.exports = { resolution, RESOLUTIONS, limits, validate, read, save, graphics, memoryArgs, writeAtomic }
+module.exports = { downloadConcurrency, resolution, RESOLUTIONS, limits, validate, read, save, graphics, memoryArgs, writeAtomic }

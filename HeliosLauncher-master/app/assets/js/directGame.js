@@ -226,8 +226,7 @@ async function prepareIndependent(appData,config,report = () => {},deps = {}) {
         logConfig = safePath(path.join(assets,'log_configs'),f.id)
         downloads.set(logConfig,f)
     }
-    const hardware=performance.limits()
-    const repaired=await downloadBatch([...downloads],fetchFile,(p,stats)=>progress(3,stats?'Baixando arquivos do jogo...':'Verificando bibliotecas e recursos...',p,stats),hardware.total<10000?3:5)
+    const repaired=await downloadBatch([...downloads],fetchFile,(p,stats)=>progress(3,stats?'Baixando arquivos do jogo...':'Verificando bibliotecas e recursos...',p,stats),performance.downloadConcurrency(settings))
     const natives = path.join(dirs.minecraft,'natives',version)
     await fs.mkdir(natives,{recursive:true})
     const nativeNames=new Set()

@@ -64,9 +64,23 @@ test('display preferences validate and persist; managed profile and isolated opt
 }))
 test('new controls exist in rendered safe UI, without remote assets or extra runtime libraries',async()=>{
     const html=await render()
-    for(const id of ['aurorionOpenNews','aurorionNewsDialog','aurorionHistoryTab','aurorionStorageDialog','aurorionGallery','aurorionReduceMotion','aurorionResolution','aurorionDisplayMode','aurorionServerIndicator']){
+    for(const id of ['aurorionOpenNews','aurorionNewsPage','aurorionHistoryTab','aurorionStorageList','aurorionGallery','aurorionReduceMotion','aurorionResolution','aurorionDisplayMode','aurorionServerIndicator','aurorionEventsTab','aurorionEventsList','aurorionDownloadConcurrency']){
         assert.match(html,new RegExp('id="'+id+'"'))
     }
+    const home=html.split('id="landingContainer"')[1].split('id="aurorionNewsPage"')[0]
+    assert.doesNotMatch(home,/aurorionRam|Eventos de Aurorion|<h2>Novidades<\/h2>/)
+    assert.match(home,/aurorionHomeEvents|Comunidade/)
     assert.match(html,/connect-src 'none'/)
     assert.match(html,/officialExtras\.js/)
 })
+
+test('managed download concurrency supports explicit limits and automatic defaults',()=>tmp(async root=>{
+    assert.equal(performance.validate({downloadConcurrency:0}).downloadConcurrency,'auto')
+    assert.equal(performance.validate({downloadConcurrency:6}).downloadConcurrency,'auto')
+    assert.equal(performance.validate({downloadConcurrency:'3'}).downloadConcurrency,'auto')
+    await performance.save(root,{downloadConcurrency:2})
+    assert.equal((await performance.read(root)).downloadConcurrency,2)
+    assert.equal(performance.downloadConcurrency({downloadConcurrency:2}),2)
+    assert.ok(performance.downloadConcurrency({downloadConcurrency:'auto'},4*1024**3)>=1)
+    assert.ok(performance.downloadConcurrency({downloadConcurrency:'auto'},32*1024**3)<=5)
+}))

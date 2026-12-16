@@ -32,7 +32,8 @@ async function render(root=path.resolve(__dirname,'..')){
         for(const [name,value] of Object.entries(placeholders||{})) result=result.replace('{'+name+'}',String(value))
         return result
     }
-    return ejs.renderFile(path.join(root,'app','app.ejs'),{bkid:0,aurorion:config,lang})
+    const version=JSON.parse(await fs.readFile(path.join(root,'package.json'),'utf8')).version
+    return ejs.renderFile(path.join(root,'app','official.ejs'),{aurorion:config,version})
 }
 if(require.main===module)render().then(html=>fs.writeFile(path.join(__dirname,'..','app','official.html'),html,'utf8')).catch(error=>{console.error(error);process.exitCode=1})
 module.exports={render}

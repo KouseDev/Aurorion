@@ -38,15 +38,16 @@ exports.attach = (window, app) => {
             const hero = await window.webContents.executeJavaScript(`(() => {
                 const el = document.querySelector('.aurorion-hero')
                 return { heading: el.querySelector('h1').textContent, text: el.textContent,
-                    links: Array.from(el.querySelectorAll('a'), a => a.href),
-                    count: !!document.getElementById('player_count') }
+                    links: Array.from(document.querySelectorAll('.portal-links a'), a => a.href),
+                    count: !!document.getElementById('player_count'), clean: !document.querySelector('#landingContainer #aurorionRam, #landingContainer [data-news-id]'), community: !!document.querySelector('#landingContainer .community-panel') }
             })()`)
-            assert.equal(hero.heading, 'Aurorion')
+            assert.equal(hero.heading, 'Oblivion')
             assert.ok(!hero.text.includes('NeoForge') && !hero.text.includes('AutoModpack') && !hero.text.includes('sp-01.redhosting'))
             assert.equal(hero.count, true)
+            assert.equal(hero.clean&&hero.community,true)
             assert.deepEqual(hero.links, [
                 'https://aurorionstudios.cloud/', 'https://aurorionstudios.cloud/wiki',
-                'https://aurorionstudios.cloud/eventos', 'https://discord.gg/63VTffYqby'
+                'https://discord.gg/63VTffYqby'
             ])
             await window.webContents.executeJavaScript(`(async () => {
                 try { await window.aurorion.openLink('https://example.invalid/'); return false }
@@ -54,7 +55,7 @@ exports.attach = (window, app) => {
             })()`).then(value => assert.equal(value, true))
             // The exact user-supplied WebP must also be readable in the packaged app.
             const image = await window.webContents.executeJavaScript(`(async () => {
-                const bg = getComputedStyle(document.body).backgroundImage
+                const bg = getComputedStyle(document.getElementById("aurorionHeroImage")).backgroundImage
                 const picture = new Image()
                 picture.src = 'assets/images/aurorion-cover.webp'
                 await picture.decode()
@@ -87,11 +88,11 @@ exports.attach = (window, app) => {
             assert.equal(await window.webContents.executeJavaScript("document.getElementById('aurorionSetupDialog').open"), false)
             const settings = await window.webContents.executeJavaScript(`(async () => {
                 document.getElementById('aurorionOpenSettings').click()
-                const dialog = document.getElementById('aurorionPerformanceDialog')
+                const dialog = document.getElementById('aurorionPerformancePage')
                 const until = Date.now()+3000
-                while (!dialog.open && Date.now()<until) await new Promise(r=>setTimeout(r,50))
+                while (document.getElementById('aurorionPerformanceSave').disabled && Date.now()<until) await new Promise(r=>setTimeout(r,50))
                 const api = await window.aurorion.getPerformance()
-                return {open:dialog.open,ram:Number(document.getElementById('aurorionRam').value),expected:api.settings.ram,direct:api.directEnabled,
+                return {open:!dialog.hidden,ram:Number(document.getElementById('aurorionRam').value),expected:api.settings.ram,direct:api.directEnabled,
                     verify:document.getElementById('aurorionIndependent').textContent.trim(),
                     closeHidden:document.getElementById('aurorionCloseAfterOption').hidden,
                     disclaimer:!!document.getElementById('aurorionSetupDisclaimer'),
@@ -115,38 +116,43 @@ exports.attach = (window, app) => {
                 el('aurorionResolution').value='1280x720'
                 el('aurorionDisplayMode').value='windowed'
                 el('aurorionCloseOfficial').checked=true
+                document.querySelector('[data-settings-tab="downloads"]').click()
+                el('aurorionDownloadConcurrency').value='2'
+                document.querySelector('[data-settings-tab="performance"]').click()
                 el('aurorionPerformanceSave').click()
                 await wait(()=>el('aurorionPerfFeedback').textContent==='Configurações salvas.')
                 const settings=(await window.aurorion.getPerformance()).settings
                 el('aurorionOpenStorage').click()
                 await wait(()=>el('aurorionStorageList').children.length===10)
-                const storageOpen=el('aurorionStorageDialog').open
-                el('aurorionStorageClose').click()
-                const settingsStayed=el('aurorionPerformanceDialog').open
-                el('aurorionPerformanceClose').click()
-                el('aurorionOpenNews').click()
-                await wait(()=>el('aurorionNewsList').children.length===3)
+                const storageOpen=!document.querySelector('[data-settings-pane="storage"]').hidden
+                document.querySelector('[data-settings-tab="performance"]').click()
+                const settingsStayed=!el('aurorionPerformancePage').hidden
+                el('aurorionOpenHome').click()
+                el('aurorionHomeEvents').click()
+                await wait(()=>el('aurorionEventsList').querySelectorAll('[data-news-id]').length===1)
+                const eventsOnly=!el('aurorionEventsSection').hidden&&el('aurorionNewsSection').hidden&&!el('aurorionEventsList').closest('#landingContainer')
+                el('aurorionNewsTab').click()
+                await wait(()=>el('aurorionNewsList').children.length===2)
                 el('aurorionHistoryTab').click()
-                const history=el('aurorionHistorySection').textContent.includes('0.4.3')&&!el('aurorionHistorySection').hidden
-                el('aurorionNewsClose').click()
+                const history=el('aurorionHistorySection').textContent.includes('0.5.0')&&!el('aurorionHistorySection').hidden
                 el('aurorionOpenSettings').click()
-                await wait(()=>el('aurorionPerformanceDialog').open)
-                return {resolution:settings.resolution,mode:settings.displayMode,close:settings.closeAfterOfficial,storageOpen,settingsStayed,history}
+                await wait(()=>!el('aurorionPerformancePage').hidden)
+                return {resolution:settings.resolution,mode:settings.displayMode,close:settings.closeAfterOfficial,concurrency:settings.downloadConcurrency,storageOpen,settingsStayed,eventsOnly,history}
             })()`)
-            assert.deepEqual(extras,{resolution:'1280x720',mode:'windowed',close:true,storageOpen:true,settingsStayed:true,history:true})
+            assert.deepEqual(extras,{resolution:'1280x720',mode:'windowed',close:true,concurrency:2,storageOpen:true,settingsStayed:true,eventsOnly:true,history:true})
             const customization = await window.webContents.executeJavaScript(`(async () => {
                 const el=id=>document.getElementById(id)
                 const wait=async pred=>{const until=Date.now()+6000;while(!pred()&&Date.now()<until)await new Promise(r=>setTimeout(r,25));if(!pred())throw new Error('Appearance timeout')}
                 el('aurorionOpenAppearance').click()
-                const dialog=el('aurorionAppearanceDialog')
-                await wait(()=>dialog.open)
+                const dialog=el('aurorionAppearancePage')
+                await wait(()=>!dialog.hidden&&!el('aurorionAppearanceDone').disabled)
                 const select=async(id,value)=>{
                     const input=el(id);input.value=value
                     input.dispatchEvent(new Event('input',{bubbles:true}))
                     input.dispatchEvent(new Event('change',{bubbles:true}))
                     await wait(()=>!el('aurorionAppearanceDone').disabled)
                 }
-                const original=getComputedStyle(el('launch_button')).backgroundImage
+                const original=getComputedStyle(el('launch_button')).backgroundColor
                 await select('aurorionAccent','#0f7fdd')
                 await select('aurorionPanel','#336633')
                 await select('aurorionShade','75')
@@ -183,11 +189,12 @@ exports.attach = (window, app) => {
                 el('aurorionBackgroundFile').dispatchEvent(new Event('change',{bubbles:true}))
                 await wait(()=>!el('aurorionAppearanceDone').disabled)
                 const afterInvalid=await window.aurorion.getAppearance()
+                el('aurorionAppearanceDone').click()
                 return {accent:state.accent,panel:state.panel,shade:state.shade,width:picture.naturalWidth,height:picture.naturalHeight,
-                    changed:getComputedStyle(el('launch_button')).backgroundImage!==original,
-                    background:getComputedStyle(document.body).backgroundImage.includes('background.jpg'),
+                    changed:getComputedStyle(el('launch_button')).backgroundColor!==original,
+                    background:getComputedStyle(document.getElementById("aurorionHeroImage")).backgroundImage.includes('background.jpg'),
                     invalidPreserved:afterInvalid.backgroundUrl===state.backgroundUrl,
-                    settingsClosed:!el('aurorionPerformanceDialog').open}
+                    settingsClosed:el('aurorionPerformancePage').hidden}
             })()`)
             assert.deepEqual(customization,{accent:'#0f7fdd',panel:'#336633',shade:75,width:1920,height:1080,changed:true,background:true,invalidPreserved:true,settingsClosed:true})
             // Reload the actual packaged renderer to verify local persistence.
@@ -199,23 +206,32 @@ exports.attach = (window, app) => {
             const restored=await window.webContents.executeJavaScript(`(async()=>{
                 const el=id=>document.getElementById(id)
                 const until=Date.now()+6000
-                while(!getComputedStyle(document.body).backgroundImage.includes('background.jpg')&&Date.now()<until)await new Promise(r=>setTimeout(r,25))
-                const persisted={background:getComputedStyle(document.body).backgroundImage.includes('background.jpg'),
+                while(!getComputedStyle(document.getElementById("aurorionHeroImage")).backgroundImage.includes('background.jpg')&&Date.now()<until)await new Promise(r=>setTimeout(r,25))
+                const persisted={background:getComputedStyle(document.getElementById("aurorionHeroImage")).backgroundImage.includes('background.jpg'),
                     accent:document.documentElement.style.getPropertyValue('--appearance-accent'),
                     panel:document.documentElement.style.getPropertyValue('--appearance-panel-color')}
                 el('aurorionOpenSettings').click()
-                while(!el('aurorionPerformanceDialog').open&&Date.now()<until)await new Promise(r=>setTimeout(r,25))
+                while(el('aurorionPerformanceSave').disabled&&Date.now()<until)await new Promise(r=>setTimeout(r,25))
                 el('aurorionOpenAppearance').click()
-                while(!el('aurorionAppearanceDialog').open&&Date.now()<until)await new Promise(r=>setTimeout(r,25))
+                while((el('aurorionAppearancePage').hidden||el('aurorionAppearanceDone').disabled)&&Date.now()<until)await new Promise(r=>setTimeout(r,25))
                 el('aurorionResetAppearance').click()
                 while(el('aurorionAppearanceDone').disabled&&Date.now()<until)await new Promise(r=>setTimeout(r,25))
                 const state=await window.aurorion.getAppearance()
-                return {persisted,state,defaultCover:getComputedStyle(document.body).backgroundImage.includes('aurorion-cover.webp'),
+                el('aurorionAppearanceDone').click()
+                return {persisted,state,defaultCover:getComputedStyle(document.getElementById("aurorionHeroImage")).backgroundImage.includes('aurorion-cover.webp'),
                     defaultAccent:!document.documentElement.hasAttribute('data-custom-accent'),
                     defaultPanel:!document.documentElement.hasAttribute('data-custom-panel'),
                     defaultShade:!document.documentElement.hasAttribute('data-custom-shade')}
             })()`)
             assert.deepEqual(restored,{persisted:{background:true,accent:'#0f7fdd',panel:'#336633'},state:{accent:'#a78bfa',panel:'#171127',shade:50,reduceMotion:false,activeBackground:null,backgroundUrl:null,backgrounds:[{id:1,label:'Fundo 1'},{id:2,label:'Fundo 2'}],maxBackgrounds:8},defaultCover:true,defaultAccent:true,defaultPanel:true,defaultShade:true})
+            window.setSize(960,600)
+            await new Promise(resolve=>setTimeout(resolve,200))
+            const layout=await window.webContents.executeJavaScript(`(()=>{
+                const r=id=>document.getElementById(id).getBoundingClientRect()
+                const play=r('launch_button'),image=r('aurorionHeroImage')
+                return play.width>100&&image.width>200&&play.right<=innerWidth&&play.bottom<=innerHeight&&image.bottom<=innerHeight
+            })()`)
+            assert.equal(layout,true)
             clearTimeout(watchdog)
             console.log('Startup smoke test passed: main view, play button, setup, image import, theme persistence, gallery, news, storage, display options, reset and IPC.')
             app.exit(0)

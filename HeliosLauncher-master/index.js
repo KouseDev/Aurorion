@@ -148,6 +148,12 @@ ipcMain.handle('aurorion:official-action', async (event, action) => {
         case 'copy-directory':
             clipboard.writeText(officialLauncher.getDirectories(appData).game)
             return { ok: true, message: 'Diretório de jogo copiado.' }
+        case 'open-game': {
+            const game=officialLauncher.getDirectories(appData).game
+            await fs.promises.mkdir(game,{recursive:true})
+            const error=await shell.openPath(game)
+            return {ok:!error,message:error?'Não foi possível abrir a pasta do jogo.':'Pasta do jogo aberta.'}
+        }
         case 'open-mods':
             if (process.platform !== 'win32') return { ok: false, message: 'O perfil guiado é destinado ao Windows.' }
             await officialLauncher.openModsFolder(appData, shell)
@@ -247,7 +253,7 @@ function createWindow() {
             webviewTag: false,
             devTools: !app.isPackaged
         },
-        backgroundColor: '#171614'
+        backgroundColor: '#12101a'
     })
 
     const contents=win.webContents, session=contents.session

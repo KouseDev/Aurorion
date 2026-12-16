@@ -28,7 +28,7 @@ npm ci
 npm run dist:win
 ```
 
-O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.4.3.exe`. A build de prévia não possui assinatura digital; o caminho de assinatura verificada está preparado separadamente. Não há publicação automática nem mecanismo de atualização ativo. Veja [assinatura de código Windows](docs/WINDOWS-SIGNING.md).
+O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.5.0.exe`. A build de prévia não possui assinatura digital; o caminho de assinatura verificada está preparado separadamente. Não há publicação automática nem mecanismo de atualização ativo. Veja [assinatura de código Windows](docs/WINDOWS-SIGNING.md).
 
 ## Como jogar (modo auxiliar automático)
 
@@ -47,6 +47,10 @@ Versão fixada: [AutoModpack 5.0.0-rc.7 no Modrinth](https://modrinth.com/mod/au
 Documentação oficial: [Instalar NeoForge](https://docs.neoforged.net/user/docs/client/) · [Minecraft Launcher](https://www.minecraft.net/pt-br/download).
 
 A verificação local lê o manifesto de versão NeoForge e verifica o arquivo AutoModpack, sem ler credenciais. Ela não garante a instalação completa do NeoForge, a seleção do perfil, a ausência de mods conflitantes com nomes alterados ou a compatibilidade com o servidor. A abertura do launcher pelo menu Iniciar depende de ele estar instalado e registrado no Windows. Caso não abra, inicie manualmente. A seleção do perfil no Minecraft Launcher e a entrada no Multiplayer continuam manuais; a criação do perfil é automática.
+
+## Versão 0.5.0 — nova interface
+
+O menu lateral reúne Início, Novidades, Aparência e Configurações. A página inicial mantém o fundo personalizável, o botão Jogar, a contagem real de jogadores e a comunidade. O conteúdo de eventos fica exclusivamente em **Novidades → Eventos**, acessível também pelo atalho da tela inicial. A RAM fica em **Configurações → Desempenho**. As demais abas organizam jogo, downloads, armazenamento e opções gerais. O controle de concorrência permite escolher automático ou de um a cinco downloads gerenciados simultâneos; não afeta o NeoForge, o AutoModpack nem o Minecraft Launcher oficial. Não há novas dependências de execução ou consultas de rede em segundo plano. Preferências e dados da versão anterior são mantidos. O modo direto e as atualizações automáticas continuam desativados, e o impacto de RAM ainda deve ser medido em uso real.
 
 ## Versão 0.4.3 — personalização e praticidade
 
@@ -72,7 +76,7 @@ Em **Configurações → Personalizar**, escolha um fundo JPG, PNG ou WebP está
 
 ### Verificação do instalador
 
-O instalador de testes ainda não é assinado digitalmente. Isso pode provocar avisos de reputação do Windows; não conclua que uma detecção de malware é um falso positivo. Mantenha o antivírus ativado. A compilação publica um arquivo de SHA-256 ao lado do EXE; para comparar no PowerShell, execute `Get-FileHash .\Aurorion-Launcher-setup-0.4.3.exe -Algorithm SHA256` e confira o resultado com o arquivo .sha256. O hash verifica a integridade da cópia, não comprova ausência de malware ou identidade do editor.
+O instalador de testes ainda não é assinado digitalmente. Isso pode provocar avisos de reputação do Windows; não conclua que uma detecção de malware é um falso positivo. Mantenha o antivírus ativado. A compilação publica um arquivo de SHA-256 ao lado do EXE; para comparar no PowerShell, execute `Get-FileHash .\Aurorion-Launcher-setup-0.5.0.exe -Algorithm SHA256` e confira o resultado com o arquivo .sha256. O hash verifica a integridade da cópia, não comprova ausência de malware ou identidade do editor.
 
 Se houver bloqueio, consulte o Histórico de proteção em Segurança do Windows, anote o nome da detecção e o arquivo afetado, e solicite uma análise pelo [portal de envio de arquivos da Microsoft](https://www.microsoft.com/en-us/wdsi/filesubmission). Não crie exclusões nem desative a proteção. A assinatura digital e o processo de distribuição confiável continuam pendentes.
 

@@ -2,7 +2,7 @@
 ;(() => {
     const api=window.aurorion, imageInfo=window.aurorionImageInfo
     const el=id=>document.getElementById(id)
-    const dialog=el('aurorionAppearanceDialog'), settingsDialog=el('aurorionPerformanceDialog')
+    const page=el('aurorionAppearancePage'),hero=el('aurorionHeroImage'),motionSettings=el('aurorionReduceMotionSettings')
     const file=el('aurorionBackgroundFile'), accent=el('aurorionAccent'), panel=el('aurorionPanel'), shade=el('aurorionShade')
     const feedback=el('aurorionAppearanceFeedback'),gallery=el('aurorionGallery'),motion=el('aurorionReduceMotion'),remove=el('aurorionRemoveBackground')
     const defaultSettings={accent:'#a78bfa',panel:'#171127',shade:50,reduceMotion:false,backgroundUrl:null,activeBackground:null,backgrounds:[],maxBackgrounds:8}
@@ -19,15 +19,17 @@
         else root.style.removeProperty('--appearance-accent')
         if(customPanel)root.style.setProperty('--appearance-panel-color',state.panel)
         else root.style.removeProperty('--appearance-panel-color')
-        const t=state.shade/50
-        const mix=(low,mid,high)=>(t<=1?low+(mid-low)*t:mid+(high-mid)*(t-1)).toFixed(3)
-        root.style.setProperty('--shade-left',mix(.64,.90,.97))
-        root.style.setProperty('--shade-middle',mix(.24,.48,.86))
-        root.style.setProperty('--shade-right',mix(.02,.08,.55))
+        root.style.setProperty('--hero-shade',(.48+.5*state.shade/100).toFixed(3))
+        // WCAG contrast chooses a legible button label with any user accent.
+        if(customAccent){
+            const rgb=state.accent.slice(1).match(/../g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+            const luminance=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]
+            root.style.setProperty('--primary-ink',luminance>.179?'#000000':'#ffffff')
+        }else root.style.removeProperty('--primary-ink')
         el('aurorionShadeValue').textContent=state.shade+'%'
     }
     function syncControls(){
-        accent.value=applied.accent;panel.value=applied.panel;shade.value=applied.shade;motion.checked=applied.reduceMotion
+        accent.value=applied.accent;panel.value=applied.panel;shade.value=applied.shade;motion.checked=motionSettings.checked=applied.reduceMotion
         gallery.replaceChildren(new Option('Fundo padrão',''),...applied.backgrounds.map(b=>new Option(b.label,String(b.id))))
         gallery.value=applied.activeBackground===null?'':String(applied.activeBackground)
         remove.disabled=busy||applied.activeBackground===null
@@ -49,18 +51,20 @@
             }catch{url=null}
         }
         applied={...state,backgroundUrl:url}
-        if(url)document.body.style.backgroundImage='url('+JSON.stringify(url)+')'
-        else document.body.style.removeProperty('background-image')
+        if(url)hero.style.backgroundImage='url('+JSON.stringify(url)+')'
+        else hero.style.removeProperty('background-image')
         syncControls()
     }
-    const ready=api.getAppearance().then(applyState).catch(()=>syncControls())
+    const ready=api.getAppearance().then(applyState).catch(()=>syncControls()).finally(()=>setBusy(false))
     function setBusy(value){
         busy=value
-        for(const control of dialog.querySelectorAll('button,input,select'))control.disabled=value
+        for(const control of page.querySelectorAll('button,input,select'))control.disabled=value
+        motionSettings.disabled=value
         el('aurorionClearBackground').disabled=value||!applied.backgroundUrl
         remove.disabled=value||applied.activeBackground===null
         el('aurorionChooseBackground').disabled=value||applied.backgrounds.length>=applied.maxBackgrounds
     }
+    setBusy(true)
     async function mutate(action,message){
         if(busy)return
         setBusy(true)
@@ -73,22 +77,16 @@
             feedback.textContent='Não foi possível salvar. '+(error instanceof Error&&error.message.startsWith('Escolha')?error.message:'Tente novamente com uma imagem válida.')
         }finally{setBusy(false)}
     }
-    el('aurorionOpenAppearance').addEventListener('click',async()=>{
-        await ready
-        if(!settingsDialog.open||dialog.open)return
-        settingsDialog.close()
-        syncControls()
-        feedback.textContent=''
-        dialog.showModal()
+    document.addEventListener('aurorion:page',async event=>{
+        if(event.detail==='appearance'){await ready;syncControls()}
     })
-    function close(){
-        if(busy)return
-        dialog.close()
-        settingsDialog.showModal()
-    }
-    el('aurorionAppearanceClose').addEventListener('click',close)
-    el('aurorionAppearanceDone').addEventListener('click',close)
-    dialog.addEventListener('cancel',event=>{event.preventDefault();close()})
+    motionSettings.addEventListener('change',async()=>{
+        const value=motionSettings.checked
+        await ready
+        motion.checked=value
+        await mutate(()=>api.saveAppearance(colors()),'Aparência salva.')
+        el('aurorionPerfFeedback').textContent=applied.reduceMotion===value?'Preferência de movimento salva.':'Não foi possível salvar a preferência de movimento.'
+    })
     for(const input of [accent,panel,shade,motion]){
         input.addEventListener('input',()=>applyColors(colors()))
         input.addEventListener('change',()=>mutate(()=>api.saveAppearance(colors()),'Aparência salva.'))

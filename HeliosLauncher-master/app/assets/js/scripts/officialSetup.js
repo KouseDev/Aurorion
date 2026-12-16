@@ -104,57 +104,97 @@ setupDialog.querySelector('[data-setup-action="open-diagnostics"]').addEventList
     if (!setupBusy) await window.aurorion.action('open-diagnostics').catch(()=>{})
 })
 
-const perfDialog = document.getElementById('aurorionPerformanceDialog')
+// Settings remain in the same window; only preparation uses a modal.
+const settingsPage = document.getElementById('aurorionPerformancePage')
 const ramSlider = document.getElementById('aurorionRam')
 const presetSelector=document.getElementById('aurorionPreset')
-let presets={}
 const lowGraphics = document.getElementById('aurorionLowGraphics')
 const closeAfter = document.getElementById('aurorionCloseAfter')
 const closeOfficial=document.getElementById('aurorionCloseOfficial'),resolution=document.getElementById('aurorionResolution'),displayMode=document.getElementById('aurorionDisplayMode')
+const concurrency=document.getElementById('aurorionDownloadConcurrency')
 const perfFeedback = document.getElementById('aurorionPerfFeedback')
 const perfSave = document.getElementById('aurorionPerformanceSave')
+const perfReset=document.getElementById('aurorionPerformanceReset')
 const independentButton = document.getElementById('aurorionIndependent')
 const logoutButton = document.getElementById('aurorionLogout')
-let perfBusy = false
-const renderRam = () => { document.getElementById('aurorionRamValue').textContent = (Number(ramSlider.value)/1024).toLocaleString('pt-BR')+' GB' }
+const presetButtons=Array.from(document.querySelectorAll('[data-preset]'))
+const repairButtons=[independentButton,...document.querySelectorAll('[data-repair]')]
+const settingControls=[ramSlider,...presetButtons,lowGraphics,closeAfter,closeOfficial,resolution,displayMode,concurrency,perfSave,perfReset,...repairButtons]
+let perfBusy = false,settingsLoaded=false,presets={},limits=null
+const gb=value=>(Number(value)/1024).toLocaleString('pt-BR')+' GB'
+function renderRam(){
+    document.getElementById('aurorionRamValue').textContent=gb(ramSlider.value)
+    for(const button of presetButtons)button.setAttribute('aria-pressed',String(button.dataset.preset===presetSelector.value))
+}
+function usePreset(name){
+    const selected=presets[name]
+    presetSelector.value=name
+    if(selected){ramSlider.value=selected.ram;lowGraphics.checked=selected.lowGraphics}
+    renderRam()
+}
 ramSlider.addEventListener('input',()=>{presetSelector.value='custom';renderRam()})
-lowGraphics.addEventListener('change',()=>{presetSelector.value='custom'})
-presetSelector.addEventListener('change',()=>{
-    const value=presets[presetSelector.value]
-    if(value){ramSlider.value=value.ram;lowGraphics.checked=value.lowGraphics;renderRam()}
-})
-document.getElementById('aurorionOpenSettings').addEventListener('click',async () => {
-    if (setupBusy) return
-    try {
-        const {settings,limits,directEnabled} = await window.aurorion.getPerformance()
-        ramSlider.min = limits.min; ramSlider.max = limits.max; ramSlider.value = settings.ram
-        presets=limits.presets||{};presetSelector.value=settings.preset||'custom'
-        lowGraphics.checked = settings.lowGraphics; closeAfter.checked = settings.closeAfterLaunch
-        closeOfficial.checked=settings.closeAfterOfficial;resolution.value=settings.resolution;displayMode.value=settings.displayMode
-        document.getElementById('aurorionCloseOfficialOption').hidden=directEnabled
-        document.getElementById('aurorionRamHint').textContent = 'RAM detectada: '+(limits.total/1024).toFixed(1)+' GB. Ponto de partida: '+limits.recommended/1024+' GB. O modpack pode exigir mais.'
-        document.getElementById('aurorionCloseAfterOption').hidden = !directEnabled
-        independentButton.textContent = 'Verificar e reparar'
-        logoutButton.hidden = !directEnabled
-        document.getElementById('user_text').textContent = directEnabled ? 'Conta Microsoft' : 'Login pelo launcher oficial'
-        perfFeedback.textContent = ''
-        renderRam()
-        perfDialog.showModal()
-    } catch { perfFeedback.textContent = 'Não foi possível carregar as configurações.'; perfDialog.showModal() }
-})
-async function savePerformance() {
-    if (perfBusy) return false
-    perfBusy = true
-    perfSave.disabled = independentButton.disabled = true
-    try {
-        await window.aurorion.savePerformance({preset:presetSelector.value,ram:Number(ramSlider.value),lowGraphics:lowGraphics.checked,closeAfterLaunch:closeAfter.checked,closeAfterOfficial:closeOfficial.checked,resolution:resolution.value,displayMode:displayMode.value})
-        perfFeedback.textContent = 'Configurações salvas.'
+lowGraphics.addEventListener('change',()=>{presetSelector.value='custom';renderRam()})
+presetSelector.addEventListener('change',()=>usePreset(presetSelector.value))
+for(const button of presetButtons)button.addEventListener('click',()=>usePreset(button.dataset.preset))
+function setPerfBusy(value){
+    perfBusy=value
+    for(const control of settingControls)control.disabled=value||!settingsLoaded
+}
+function applyPerformance(settings){
+    ramSlider.value=settings.ram;presetSelector.value=settings.preset||'custom'
+    lowGraphics.checked=settings.lowGraphics;closeAfter.checked=settings.closeAfterLaunch
+    closeOfficial.checked=settings.closeAfterOfficial;resolution.value=settings.resolution;displayMode.value=settings.displayMode
+    concurrency.value=String(settings.downloadConcurrency??'auto')
+    renderRam()
+}
+async function loadSettings(){
+    if(settingsLoaded||perfBusy)return
+    setPerfBusy(true)
+    perfFeedback.textContent='Carregando configurações…'
+    try{
+        const result=await window.aurorion.getPerformance()
+        limits=result.limits;presets=limits.presets||{}
+        ramSlider.min=limits.min;ramSlider.max=limits.max
+        document.getElementById('aurorionRamMin').textContent=gb(limits.min)
+        document.getElementById('aurorionRamMax').textContent=gb(limits.max)
+        document.getElementById('aurorionRamHint').textContent='RAM detectada: '+gb(limits.total)+' · Recomendação inicial: '+gb(limits.recommended)+'. O modpack pode exigir mais.'
+        document.getElementById('aurorionCloseOfficialOption').hidden=result.directEnabled
+        document.getElementById('aurorionCloseAfterOption').hidden=!result.directEnabled
+        logoutButton.hidden=!result.directEnabled
+        document.getElementById('user_text').textContent=result.directEnabled?'Conta Microsoft':'Login pelo Minecraft Launcher'
+        applyPerformance(result.settings)
+        settingsLoaded=true
+        perfFeedback.textContent=''
+    }catch{perfFeedback.textContent='Não foi possível carregar. Volte ao Início e abra Configurações novamente.'}
+    finally{setPerfBusy(false)}
+}
+document.addEventListener('aurorion:page',event=>{if(event.detail==='settings')void loadSettings()})
+async function savePerformance(){
+    if(perfBusy||!settingsLoaded)return false
+    setPerfBusy(true)
+    try{
+        const settings=await window.aurorion.savePerformance({preset:presetSelector.value,ram:Number(ramSlider.value),lowGraphics:lowGraphics.checked,closeAfterLaunch:closeAfter.checked,closeAfterOfficial:closeOfficial.checked,resolution:resolution.value,displayMode:displayMode.value,downloadConcurrency:concurrency.value==='auto'?'auto':Number(concurrency.value)})
+        applyPerformance(settings)
+        perfFeedback.textContent='Configurações salvas.'
         return true
-    } catch { perfFeedback.textContent = 'Não foi possível salvar as configurações.';return false }
-    finally {perfBusy=false;perfSave.disabled=independentButton.disabled=false}
+    }catch{perfFeedback.textContent='Não foi possível salvar as configurações.';return false}
+    finally{setPerfBusy(false)}
 }
 perfSave.addEventListener('click',savePerformance)
-document.getElementById('aurorionPerformanceClose').addEventListener('click',()=>{if(!perfBusy)perfDialog.close()})
-independentButton.addEventListener('click',async()=>{if(await savePerformance()){perfDialog.close();await showOfficialSetup(true,true)}})
-document.getElementById('aurorionDiagnostics').addEventListener('click',async()=>{const result=await window.aurorion.action('open-diagnostics');perfFeedback.textContent=result.message})
-logoutButton.addEventListener('click',async()=>{const result=await window.aurorion.action('logout-direct');perfFeedback.textContent=result.message})
+perfReset.addEventListener('click',()=>{
+    if(!settingsLoaded||perfBusy)return
+    applyPerformance({preset:'balanced',ram:presets.balanced.ram,lowGraphics:presets.balanced.lowGraphics,closeAfterLaunch:true,closeAfterOfficial:false,resolution:'default',displayMode:'default',downloadConcurrency:'auto'})
+    perfFeedback.textContent='Padrões restaurados. Clique em Salvar alterações.'
+})
+for(const button of repairButtons)button.addEventListener('click',async()=>{if(await savePerformance())await showOfficialSetup(true,true)})
+document.getElementById('aurorionOpenStorage').addEventListener('click',()=>window.aurorionUI.settingsTab('storage'))
+async function localAction(button,action){
+    button.disabled=true
+    try{const result=await window.aurorion.action(action);perfFeedback.textContent=result.message}
+    catch{perfFeedback.textContent='Não foi possível concluir a ação.'}
+    finally{button.disabled=false}
+}
+for(const button of document.querySelectorAll('[data-local-action]'))button.addEventListener('click',()=>localAction(button,button.dataset.localAction))
+document.getElementById('aurorionDiagnostics').addEventListener('click',event=>localAction(event.currentTarget,'open-diagnostics'))
+logoutButton.addEventListener('click',()=>localAction(logoutButton,'logout-direct'))
+setPerfBusy(false)
