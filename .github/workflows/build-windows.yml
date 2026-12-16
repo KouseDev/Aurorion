@@ -2,6 +2,8 @@ name: Build Windows (preview)
 
 on:
   workflow_dispatch:
+  push:
+    branches: ['build/windows-preview']
 
 permissions:
   contents: read
