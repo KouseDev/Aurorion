@@ -109,3 +109,11 @@ body:not([data-launch-mode="official"]) #aurorionCopyIp { display:none; }
 .aurorion-setup-buttons { display:flex; flex-direction:column; gap:6px; }
 .aurorion-setup-links { display:flex; gap:7px; flex-wrap:wrap; margin-top:6px; }
 .aurorion-hero .aurorion-version + .aurorion-version { margin-left:5px; }
+
+/* Portal shortcuts retain the custom cover and original launcher layout. */
+.aurorion-portal-links { display:flex; align-items:center; flex-wrap:wrap; gap:9px; margin-top:24px; max-width:460px; }
+.aurorion-portal-links a { display:inline-flex; align-items:center; gap:8px; color:#f4e9ff; background:#21172dd9; border:1px solid #bda0e75e; border-radius:7px; padding:10px 13px; font-size:13px; font-weight:600; text-decoration:none; }
+.aurorion-portal-links a.aurorion-portal-primary { background:#573b86e6; border-color:#c8b0f9a8; }
+.aurorion-portal-links a:hover { background:#68499ae6; border-color:#d5c1ff; }
+.aurorion-portal-links a span { color:#c9b4f2; }
+body[data-launch-mode="official"] #externalMedia { display:none; }

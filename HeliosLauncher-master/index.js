@@ -14,6 +14,7 @@ const { AZURE_CLIENT_ID, MSFT_OPCODE, MSFT_REPLY_TYPE, MSFT_ERROR, SHELL_OPCODE 
 const LangLoader                        = require('./app/assets/js/langloader')
 const officialLauncher = require('./app/assets/js/officiallauncher')
 const autoModpack = require('./app/assets/js/automodpack')
+const serverList = require('./app/assets/js/serverlist')
 const aurorion = require('./app/aurorion-config.json')
 
 // Setup Lang
@@ -275,7 +276,7 @@ ipcMain.handle('aurorion:window-action', (event, action) => {
 
 ipcMain.handle('aurorion:external-link', async (event, url) => {
     assertOfficialSender(event)
-    if (![aurorion.discordUrl, require('./package.json').homepage].includes(url)) {
+    if (![aurorion.siteUrl, aurorion.wikiUrl, aurorion.eventsUrl, aurorion.officialLinksUrl, aurorion.discordUrl].includes(url)) {
         throw new Error('Link não permitido')
     }
     await shell.openExternal(url)
@@ -319,8 +320,16 @@ ipcMain.handle('aurorion:official-action', async (event, action) => {
             try {
                 const result = await ensureAutoModpack(appData)
                 if (action === 'prepare-launch') {
+                    let serverMessage
+                    try {
+                        await serverList.ensureServer(officialLauncher.getDirectories(appData).game, aurorion.server)
+                        serverMessage = 'Servidor disponível na lista do Multiplayer do perfil Aurorion.'
+                    } catch (error) {
+                        console.error('Lista de servidores:', error.message)
+                        serverMessage = 'Não foi possível atualizar a lista de servidores. Use Copiar endereço (opcional).'
+                    }
                     const opened = await officialLauncher.openOfficialLauncher(shell)
-                    return { ok: opened.ok, message: 'AutoModpack verificado. ' + opened.message }
+                    return { ok: opened.ok, message: serverMessage + ' ' + opened.message }
                 }
                 return { ok: true, message: result.installed ? 'AutoModpack instalado e verificado.' : 'AutoModpack já está instalado e verificado.' }
             } catch (error) {

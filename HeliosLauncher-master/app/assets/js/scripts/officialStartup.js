@@ -19,7 +19,7 @@
     document.querySelectorAll('a[href^="https://"]').forEach(link => {
         link.addEventListener('click', event => {
             event.preventDefault()
-            api.openLink(link.href.replace(/\/$/, '')).catch(console.error)
+            api.openLink(link.href).catch(console.error)
         })
     })
     play.addEventListener('click', () => {
@@ -28,7 +28,7 @@
         })
     })
     play.disabled = false
-    notice.textContent = 'AutoModpack · sincronização pelo servidor'
+    notice.textContent = 'Entre no mundo de Aurorion'
     document.body.dataset.startup = 'ready'
 
     async function refreshStatus() {

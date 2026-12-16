@@ -12,6 +12,9 @@ test('servidor e perfil de jogo do Aurorion', () => {
     assert.equal(config.server.javaOptions.suggestedMajor, 21)
     assert.equal(config.server.autoconnect, true)
     assert.equal(config.discordUrl, 'https://discord.gg/63VTffYqby')
+    assert.equal(config.siteUrl, 'https://aurorionstudios.cloud/')
+    assert.equal(config.wikiUrl, 'https://aurorionstudios.cloud/wiki')
+    assert.equal(config.eventsUrl, 'https://aurorionstudios.cloud/eventos')
 })
 test('prévia não usa credenciais ou módulos de terceiros', () => {
     assert.equal(config.distributionReady, false)

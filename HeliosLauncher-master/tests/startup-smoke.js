@@ -35,6 +35,23 @@ exports.attach = (window, app) => {
             assert.deepEqual(view, {
                 main: true, spinner: false, ready: true, enabled: true, setup: true, isolated: true
             })
+            const hero = await window.webContents.executeJavaScript(`(() => {
+                const el = document.querySelector('.aurorion-hero')
+                return { heading: el.querySelector('h1').textContent, text: el.textContent,
+                    links: Array.from(el.querySelectorAll('a'), a => a.href),
+                    count: !!document.getElementById('player_count') }
+            })()`)
+            assert.equal(hero.heading, 'Aurorion')
+            assert.ok(!hero.text.includes('NeoForge') && !hero.text.includes('AutoModpack') && !hero.text.includes('sp-01.redhosting'))
+            assert.equal(hero.count, true)
+            assert.deepEqual(hero.links, [
+                'https://aurorionstudios.cloud/', 'https://aurorionstudios.cloud/wiki',
+                'https://aurorionstudios.cloud/eventos', 'https://discord.gg/63VTffYqby'
+            ])
+            await window.webContents.executeJavaScript(`(async () => {
+                try { await window.aurorion.openLink('https://example.invalid/'); return false }
+                catch { return true }
+            })()`).then(value => assert.equal(value, true))
             // The exact user-supplied WebP must also be readable in the packaged app.
             const image = await window.webContents.executeJavaScript(`(async () => {
                 const bg = getComputedStyle(document.body).backgroundImage

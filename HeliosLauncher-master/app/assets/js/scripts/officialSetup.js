@@ -31,7 +31,7 @@ async function refreshOfficialStatus() {
         modpackStatus.textContent = !status.supported ? 'AutoModpack: instalação guiada no Windows' : labels[status.autoModpack] || 'Não foi possível verificar AutoModpack'
         modpackStatus.dataset.ready = status.autoModpack === 'ready' ? 'true' : 'false'
         const notice = document.getElementById('aurorionLaunchNotice')
-        notice.textContent = status.installed && status.autoModpack === 'ready' ? 'NeoForge e AutoModpack detectados · confirme o perfil' : 'Preparação do perfil · sincronização pelo AutoModpack'
+        notice.textContent = status.installed && status.autoModpack === 'ready' ? 'Pronto para preparar o jogo' : 'Prepare o jogo para começar'
     } catch {
         setupStatus.textContent = 'Não foi possível verificar a instalação'
         setupStatus.dataset.ready = 'false'
@@ -69,13 +69,3 @@ setupActions.forEach(button => button.addEventListener('click', async () => {
         setupActions.forEach(item => { item.disabled = false })
     }
 }))
-document.getElementById('aurorionCopyIp').addEventListener('click', async event => {
-    const button = event.currentTarget
-    try {
-        const result = await window.aurorion.action('copy-ip')
-        button.textContent = result.ok ? 'IP copiado' : 'Tentar novamente'
-    } catch {
-        button.textContent = 'Tentar novamente'
-    }
-    setTimeout(() => { button.textContent = 'Copiar IP' }, 1800)
-})

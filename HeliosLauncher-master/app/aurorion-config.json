@@ -28,5 +28,10 @@
     "sha256": "96e46ea968e5b24084aff6077bfed9ebffb23c2e8760dde57cc2729b5a3a3717",
     "size": 4253428,
     "releaseUrl": "https://modrinth.com/mod/automodpack/version/5.0.0-rc.7"
-  }
+  },
+  "siteUrl": "https://aurorionstudios.cloud/",
+  "wikiUrl": "https://aurorionstudios.cloud/wiki",
+  "eventsUrl": "https://aurorionstudios.cloud/eventos",
+  "officialLinksUrl": "https://aurorionstudios.cloud/links",
+  "season": "Temporada 2 · Ato II: Oblivion"
 }
