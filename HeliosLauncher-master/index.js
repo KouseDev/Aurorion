@@ -233,7 +233,7 @@ let win
 
 // Only the trusted Aurorion renderer may request these fixed actions.
 function assertOfficialSender(event) {
-    if (!win || event.sender !== win.webContents || aurorion.launchMode !== 'official') {
+    if (!win || event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame || aurorion.launchMode !== 'official') {
         throw new Error('Ação indisponível')
     }
 }
@@ -246,6 +246,39 @@ ipcMain.handle('aurorion:official-status', async event => {
         result.autoModpack = await autoModpack.status(officialLauncher.getDirectories(appData).mods, aurorion.autoModpack)
     }
     return result
+})
+
+// Lightweight, optional status check; never a prerequisite for showing the launcher.
+let serverStatusRequest
+ipcMain.handle('aurorion:server-status', async event => {
+    assertOfficialSender(event)
+    if (!serverStatusRequest) {
+        const [host, port] = aurorion.server.address.split(':')
+        serverStatusRequest = Promise.resolve().then(async () => {
+            const { getServerStatus } = require('helios-core/mojang')
+            const { players } = await getServerStatus(767, host, Number(port))
+            return { online: players.online, max: players.max }
+        }).catch(() => null).finally(() => { serverStatusRequest = null })
+    }
+    return serverStatusRequest
+})
+
+ipcMain.handle('aurorion:window-action', (event, action) => {
+    assertOfficialSender(event)
+    if (action === 'close') win.close()
+    else if (action === 'minimize') win.minimize()
+    else if (action === 'maximize') {
+        if (win.isMaximized()) win.unmaximize()
+        else win.maximize()
+    } else throw new Error('Ação desconhecida')
+})
+
+ipcMain.handle('aurorion:external-link', async (event, url) => {
+    assertOfficialSender(event)
+    if (![aurorion.discordUrl, require('./package.json').homepage].includes(url)) {
+        throw new Error('Link não permitido')
+    }
+    await shell.openExternal(url)
 })
 
 let autoModpackInstall = null
@@ -307,6 +340,7 @@ ipcMain.handle('aurorion:official-action', async (event, action) => {
 })
 
 function createWindow() {
+    const officialMode = aurorion.launchMode === 'official'
 
     win = new BrowserWindow({
         width: 1200,
@@ -316,13 +350,14 @@ function createWindow() {
         icon: getPlatformIcon('aurorion-logo'),
         frame: false,
         webPreferences: {
-            preload: path.join(__dirname, 'app', 'assets', 'js', 'preloader.js'),
-            nodeIntegration: true,
-            contextIsolation: false
+            preload: path.join(__dirname, 'app', 'assets', 'js', officialMode ? 'officialPreload.js' : 'preloader.js'),
+            nodeIntegration: !officialMode,
+            contextIsolation: officialMode,
+            sandbox: officialMode
         },
         backgroundColor: '#171614'
     })
-    remoteMain.enable(win.webContents)
+    if (!officialMode) remoteMain.enable(win.webContents)
 
     const data = {
         bkid: 0,
@@ -333,9 +368,10 @@ function createWindow() {
 
     win.webContents.on('will-navigate', event => event.preventDefault())
     win.webContents.setWindowOpenHandler(({ url }) => {
-        if (url.startsWith('https://')) shell.openExternal(url)
+        if (!officialMode && url.startsWith('https://')) shell.openExternal(url)
         return { action: 'deny' }
     })
+    if (process.argv.includes('--aurorion-startup-smoke')) require('./tests/startup-smoke').attach(win, app)
     win.loadURL(pathToFileURL(path.join(__dirname, 'app', 'app.ejs')).toString())
 
     /*win.once('ready-to-show', () => {

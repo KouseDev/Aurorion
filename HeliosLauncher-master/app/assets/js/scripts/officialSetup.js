@@ -1,10 +1,10 @@
 // Setup panel: Microsoft credentials stay exclusively inside the official launcher.
-const setupVersion = require('./aurorion-config.json').server.neoForgeVersion
 const setupDialog = document.getElementById('aurorionSetupDialog')
+const setupVersion = setupDialog.dataset.neoforge
 const setupFeedback = document.getElementById('aurorionSetupFeedback')
 const setupStatus = document.getElementById('aurorionSetupStatus')
 const modpackStatus = document.getElementById('aurorionModpackStatus')
-const modpackVersion = require('./aurorion-config.json').autoModpack.version
+const modpackVersion = setupDialog.dataset.modpack
 const setupDirectory = document.getElementById('aurorionGameDirectory')
 const setupActions = Array.from(setupDialog.querySelectorAll('[data-setup-action]'))
 let setupBusy = false
@@ -17,7 +17,7 @@ async function refreshOfficialStatus() {
     setupStatus.textContent = 'Verificando NeoForge...'
     modpackStatus.textContent = 'Verificando AutoModpack...'
     try {
-        const status = await ipcRenderer.invoke('aurorion:official-status')
+        const status = await window.aurorion.status()
         setupDirectory.textContent = status.gameDirectory
         setupStatus.textContent = !status.supported ? 'Verificação disponível no Windows' :
             status.installed ? `NeoForge ${setupVersion} detectado` : `NeoForge ${setupVersion} ainda não detectado`
@@ -58,7 +58,7 @@ setupActions.forEach(button => button.addEventListener('click', async () => {
             if (action === 'install-automodpack' || action === 'prepare-launch') {
                 setSetupFeedback('Verificando e baixando AutoModpack, se necessário...')
             }
-            const result = await ipcRenderer.invoke('aurorion:official-action', action)
+            const result = await window.aurorion.action(action)
             setSetupFeedback(result.message, !result.ok)
             if (action === 'install-automodpack' || action === 'prepare-launch') await refreshOfficialStatus()
         }
@@ -72,7 +72,7 @@ setupActions.forEach(button => button.addEventListener('click', async () => {
 document.getElementById('aurorionCopyIp').addEventListener('click', async event => {
     const button = event.currentTarget
     try {
-        const result = await ipcRenderer.invoke('aurorion:official-action', 'copy-ip')
+        const result = await window.aurorion.action('copy-ip')
         button.textContent = result.ok ? 'IP copiado' : 'Tentar novamente'
     } catch {
         button.textContent = 'Tentar novamente'

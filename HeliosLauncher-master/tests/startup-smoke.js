@@ -1,0 +1,52 @@
+// Runs inside the actual packaged Electron process, only when requested by CI.
+const assert = require('node:assert/strict')
+
+exports.attach = (window, app) => {
+    const watchdog = setTimeout(() => {
+        console.error('Startup smoke test timed out')
+        app.exit(1)
+    }, 20000)
+    const fail = error => {
+        clearTimeout(watchdog)
+        console.error('Startup smoke test failed:', error)
+        app.exit(1)
+    }
+
+    window.webContents.once('preload-error', (_, file, error) => fail(error))
+    window.webContents.once('render-process-gone', (_, details) => fail(details.reason))
+    window.webContents.once('did-fail-load', (_, code, description) => fail(code + ': ' + description))
+
+    window.webContents.once('did-finish-load', async () => {
+        try {
+            const view = await window.webContents.executeJavaScript(`(() => {
+                const visible = id => !!document.getElementById(id)?.getBoundingClientRect().height
+                const button = document.getElementById('launch_button')
+                const ready = document.body.dataset.startup === 'ready'
+                const enabled = !!button && !button.disabled
+                if (ready && enabled) button.click()
+                return {
+                    main: visible('main') && visible('landingContainer'),
+                    spinner: visible('loadingContainer'),
+                    ready, enabled,
+                    setup: !!document.getElementById('aurorionSetupDialog')?.open,
+                    isolated: typeof require === 'undefined'
+                }
+            })()`)
+            assert.deepEqual(view, {
+                main: true, spinner: false, ready: true, enabled: true, setup: true, isolated: true
+            })
+            // Verify the actual IPC bridge and local setup status, without downloading anything.
+            const status = await window.webContents.executeJavaScript('window.aurorion.status()')
+            assert.equal(status.supported, true)
+            assert.equal(typeof status.installed, 'boolean')
+            assert.equal(typeof status.gameDirectory, 'string')
+            await window.webContents.executeJavaScript("document.getElementById('aurorionSetupClose').click()")
+            assert.equal(await window.webContents.executeJavaScript("document.getElementById('aurorionSetupDialog').open"), false)
+            clearTimeout(watchdog)
+            console.log('Startup smoke test passed: main view, play button, setup dialog and IPC.')
+            app.exit(0)
+        } catch (error) {
+            fail(error)
+        }
+    })
+}
