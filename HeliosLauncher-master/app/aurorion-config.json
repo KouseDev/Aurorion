@@ -1,0 +1,23 @@
+{
+  "server": {
+    "id": "aurorion-1.21.1",
+    "name": "Aurorion",
+    "description": "Academia de Aurorion",
+    "address": "sp-01.redhosting.com.br:25570",
+    "minecraftVersion": "1.21.1",
+    "neoForgeVersion": "21.1.250",
+    "version": "0.1.0",
+    "icon": "assets/images/aurorion-logo.png",
+    "mainServer": true,
+    "autoconnect": true,
+    "javaOptions": {
+      "supported": "21.x",
+      "suggestedMajor": 21
+    },
+    "modules": []
+  },
+  "discordUrl": "https://discord.gg/63VTffYqby",
+  "microsoftClientId": "",
+  "distributionReady": false,
+  "autoUpdatesEnabled": false
+}

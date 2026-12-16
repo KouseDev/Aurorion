@@ -18,7 +18,15 @@ function loginOptionsCancelEnabled(val){
     }
 }
 
+const aurorionClientConfigured = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(require('./assets/js/ipcconstants').AZURE_CLIENT_ID)
+loginOptionMicrosoft.disabled = !aurorionClientConfigured
+document.getElementById('aurorionAuthNotice').hidden = aurorionClientConfigured
+document.getElementById('aurorionPreviewButton').onclick = () => {
+    switchView(getCurrentView(), VIEWS.landing)
+}
+
 loginOptionMicrosoft.onclick = (e) => {
+    if (!aurorionClientConfigured) return
     switchView(getCurrentView(), VIEWS.waiting, 500, 500, () => {
         ipcRenderer.send(
             MSFT_OPCODE.OPEN_LOGIN,

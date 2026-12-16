@@ -1,23 +1,24 @@
 {
-  "name": "helioslauncher",
-  "version": "2.2.1",
-  "productName": "Helios Launcher",
-  "description": "Modded Minecraft Launcher",
+  "name": "aurorion-launcher",
+  "version": "0.1.0",
+  "productName": "Aurorion Launcher",
+  "description": "Launcher oficial do servidor Aurorion, baseado no Helios Launcher",
   "author": "Daniel Scalzi (https://github.com/dscalzi/)",
-  "license": "UNLICENSED",
-  "homepage": "https://github.com/dscalzi/HeliosLauncher",
+  "license": "MIT",
+  "homepage": "https://github.com/KouseDev/Aurorion",
   "bugs": {
-    "url": "https://github.com/dscalzi/HeliosLauncher/issues"
+    "url": "https://github.com/KouseDev/Aurorion/issues"
   },
   "private": true,
   "main": "index.js",
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder build",
-    "dist:win": "npm run dist -- -w",
+    "dist:win": "electron-builder build --win --x64 --publish never",
     "dist:mac": "npm run dist -- -m",
     "dist:linux": "npm run dist -- -l",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node --test tests/*.test.js"
   },
   "engines": {
     "node": "22.x.x"
@@ -47,6 +48,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dscalzi/HeliosLauncher.git"
+    "url": "git+https://github.com/KouseDev/Aurorion.git"
   }
 }
