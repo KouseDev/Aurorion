@@ -67,7 +67,7 @@ async function showMainUI(data){
     refreshServerStatus()
     setTimeout(() => {
         document.getElementById('frameBar').style.backgroundColor = 'rgba(0, 0, 0, 0.5)'
-        document.body.style.backgroundImage = "url('assets/images/aurorion-cover.jpg')"
+        document.body.style.backgroundImage = "url('assets/images/aurorion-cover.webp')"
         $('#main').show()
 
         const isLoggedIn = Object.keys(ConfigManager.getAuthAccounts()).length > 0

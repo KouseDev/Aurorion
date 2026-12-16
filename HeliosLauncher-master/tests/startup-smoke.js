@@ -35,6 +35,15 @@ exports.attach = (window, app) => {
             assert.deepEqual(view, {
                 main: true, spinner: false, ready: true, enabled: true, setup: true, isolated: true
             })
+            // The exact user-supplied WebP must also be readable in the packaged app.
+            const image = await window.webContents.executeJavaScript(`(async () => {
+                const bg = getComputedStyle(document.body).backgroundImage
+                const picture = new Image()
+                picture.src = 'assets/images/aurorion-cover.webp'
+                await picture.decode()
+                return { width: picture.naturalWidth, height: picture.naturalHeight, applied: bg.includes('aurorion-cover.webp') }
+            })()`)
+            assert.deepEqual(image, { width: 797, height: 448, applied: true })
             // Verify the actual IPC bridge and local setup status, without downloading anything.
             const status = await window.webContents.executeJavaScript('window.aurorion.status()')
             assert.equal(status.supported, true)

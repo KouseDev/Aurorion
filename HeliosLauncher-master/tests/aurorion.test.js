@@ -23,7 +23,7 @@ test('prévia não usa credenciais ou módulos de terceiros', () => {
 })
 test('metadados e arquivos de identidade', () => {
     assert.equal(pkg.productName, 'Aurorion Launcher')
-    for (const file of ['app/assets/images/aurorion-logo.png','app/assets/images/aurorion-cover.jpg','build/icon.ico','app/assets/lang/pt_BR.toml']) {
+    for (const file of ['app/assets/images/aurorion-logo.png','app/assets/images/aurorion-cover.webp','build/icon.ico','app/assets/lang/pt_BR.toml']) {
         assert.ok(fs.statSync(path.join(__dirname, '..', file)).size > 0, file)
     }
 })
