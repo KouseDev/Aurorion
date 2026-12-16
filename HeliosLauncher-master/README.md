@@ -28,7 +28,7 @@ npm ci
 npm run dist:win
 ```
 
-O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.4.1.exe`. Nesta fase não há assinatura digital, publicação automática nem mecanismo de atualização ativo.
+O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.4.2.exe`. A build de prévia não possui assinatura digital; o caminho de assinatura verificada está preparado separadamente. Não há publicação automática nem mecanismo de atualização ativo. Veja [assinatura de código Windows](docs/WINDOWS-SIGNING.md).
 
 ## Como jogar (modo auxiliar automático)
 
@@ -48,13 +48,21 @@ Documentação oficial: [Instalar NeoForge](https://docs.neoforged.net/user/docs
 
 A verificação local lê o manifesto de versão NeoForge e verifica o arquivo AutoModpack, sem ler credenciais. Ela não garante a instalação completa do NeoForge, a seleção do perfil, a ausência de mods conflitantes com nomes alterados ou a compatibilidade com o servidor. A abertura do launcher pelo menu Iniciar depende de ele estar instalado e registrado no Windows. Caso não abra, inicie manualmente. A seleção do perfil no Minecraft Launcher e a entrada no Multiplayer continuam manuais; a criação do perfil é automática.
 
+## Versão 0.4.2 — segurança e instalador
+
+A interface continua a mesma, incluindo personalização. O instalador assistido usa o painel cósmico, logo Aurorion, idioma pt-BR e atalhos nativos. O desinstalador não apaga os dados do jogo por padrão.
+
+A versão atualiza Electron, adm-zip e as ferramentas de compilação. A renderização é feita no build com template local e política CSP restritiva; o aplicativo instalado não depende de Helios Core, clientes antigos, módulos de atualização automática, EJS/TOML em runtime ou bibliotecas de autenticação legado. Os arquivos fonte antigos e os créditos permanecem no repositório. A consulta de jogadores usa o protocolo de status Java com resposta e tempo limitados. As origens e hashes dos downloads continuam validados; a extração de arquivos tem limites e verificações adicionais.
+
+As auditorias de dependências de execução e de ferramentas de build são separadas. A CI falha em vulnerabilidades moderadas ou superiores de execução e em altas ou críticas do conjunto completo. A auditoria não certifica ausência de malware. A assinatura continua pendente de uma identidade validada por uma autoridade certificadora; o workflow manual de assinatura exige credenciais e Authenticode válido.
+
 ## Versão 0.4.1 — personalização
 
 Em **Configurações → Personalizar**, escolha um fundo JPG, PNG ou WebP estático, ajuste o escurecimento e as cores dos botões e painéis. A importação aceita até 12 MB e 16 megapixels, redimensiona para no máximo 1920 × 1080 preservando proporções e gera uma única cópia JPEG local. Não há upload, animações, dependências novas ou tarefas periódicas de aparência. As escolhas são salvas em %APPDATA%/Aurorion/appearance. Os arquivos originais selecionados não são modificados. Restaurar padrão remove apenas as preferências de aparência e a cópia personalizada; o fundo original continua incluído.
 
 ### Verificação do instalador
 
-O instalador de testes ainda não é assinado digitalmente. Isso pode provocar avisos de reputação do Windows; não conclua que uma detecção de malware é um falso positivo. Mantenha o antivírus ativado. A compilação publica um arquivo de SHA-256 ao lado do EXE; para comparar no PowerShell, execute `Get-FileHash .\Aurorion-Launcher-setup-0.4.1.exe -Algorithm SHA256` e confira o resultado com o arquivo .sha256. O hash verifica a integridade da cópia, não comprova ausência de malware ou identidade do editor.
+O instalador de testes ainda não é assinado digitalmente. Isso pode provocar avisos de reputação do Windows; não conclua que uma detecção de malware é um falso positivo. Mantenha o antivírus ativado. A compilação publica um arquivo de SHA-256 ao lado do EXE; para comparar no PowerShell, execute `Get-FileHash .\Aurorion-Launcher-setup-0.4.2.exe -Algorithm SHA256` e confira o resultado com o arquivo .sha256. O hash verifica a integridade da cópia, não comprova ausência de malware ou identidade do editor.
 
 Se houver bloqueio, consulte o Histórico de proteção em Segurança do Windows, anote o nome da detecção e o arquivo afetado, e solicite uma análise pelo [portal de envio de arquivos da Microsoft](https://www.microsoft.com/en-us/wdsi/filesubmission). Não crie exclusões nem desative a proteção. A assinatura digital e o processo de distribuição confiável continuam pendentes.
 

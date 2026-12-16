@@ -8,6 +8,7 @@ const { promisify } = require('node:util')
 const execute = promisify(execFile)
 const ASSETS = 'https://api.adoptium.net/v3/assets/latest/21/hotspot?architecture=x64&image_type=jdk&os=windows&vendor=eclipse'
 const MAX_ZIP = 320 * 1024 * 1024
+const MAX_ENTRY = 320 * 1024 * 1024
 
 class PreparationError extends Error {}
 const fail = message => new PreparationError(message)
@@ -71,12 +72,13 @@ async function extractJava(zipFile, staging) {
     for (const entry of entries) {
         const name = entry.entryName.replace(/\/$/, '')
         const parts = name.split('/')
-        if (!name || parts.some(part => !part || part === '.' || part === '..' || /[\\:*?"<>|\x00-\x1f]/.test(part) || /[ .]$/.test(part))) throw fail('Caminho inseguro no pacote Java.')
+        if (!name || parts.some(part => !part || part === '.' || part === '..' || /[\\:*?"<>|\x00-\x1f]/.test(part) || /[ .]$/.test(part) || /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(part))) throw fail('Caminho inseguro no pacote Java.')
         if (!root) root = parts[0]
         if (parts[0] !== root || !/^jdk-21(?:[.+-]|$)/.test(root)) throw fail('Estrutura inesperada do pacote Java.')
         if (((entry.header.attr >>> 16) & 0xf000) === 0xa000) throw fail('Links simbólicos não são permitidos no pacote Java.')
         if (seen.has(name.toLowerCase())) throw fail('Entrada duplicada no pacote Java.')
         seen.add(name.toLowerCase())
+        if(!Number.isSafeInteger(entry.header.size)||entry.header.size<0||entry.header.size>MAX_ENTRY)throw fail('Entrada do pacote Java excedeu o limite.')
         expanded += entry.header.size
         if (expanded > 1024 * 1024 * 1024) throw fail('O pacote Java excedeu o limite de tamanho.')
     }
@@ -85,7 +87,9 @@ async function extractJava(zipFile, staging) {
         if (entry.isDirectory) await fs.mkdir(file, { recursive: true })
         else {
             await fs.mkdir(path.dirname(file), { recursive: true })
-            await fs.writeFile(file, entry.getData(), { flag: 'wx' })
+            const data=entry.getData()
+            if(data.length!==entry.header.size)throw fail('Tamanho inválido no pacote Java.')
+            await fs.writeFile(file, data, { flag: 'wx' })
         }
     }
     return path.join(staging, root)
@@ -116,4 +120,4 @@ async function ensureJava(root, report = () => {}, options = {}) {
         return path.join(target, 'bin', 'java.exe')
     } finally { await fs.rm(staging, { recursive: true, force: true }) }
 }
-module.exports = { PreparationError, downloadArchive, downloadVerified, selectJavaAsset, javaDownloadURL, javaValid, ensureJava }
+module.exports = { PreparationError, downloadArchive, downloadVerified, selectJavaAsset, javaDownloadURL, javaValid, ensureJava, extractJava }

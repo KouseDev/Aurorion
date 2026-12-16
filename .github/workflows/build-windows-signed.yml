@@ -1,0 +1,59 @@
+name: Build Windows (signed)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  signed-windows:
+    if: github.ref == 'refs/heads/build/windows-preview'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    environment: windows-signing
+    defaults:
+      run:
+        working-directory: HeliosLauncher-master
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: HeliosLauncher-master/package-lock.json
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=moderate
+      - run: npm audit --audit-level=high
+      - run: npm test
+      - name: Build with authorized signing credentials
+        shell: pwsh
+        env:
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: |
+          if (!$env:WIN_CSC_LINK -or !$env:WIN_CSC_KEY_PASSWORD) { throw 'Authorized signing certificate and password are required.' }
+          npm run dist:win:signed
+          if ($LASTEXITCODE -ne 0) { throw 'Signed build failed.' }
+      - name: Verify real signatures and publisher
+        shell: pwsh
+        env:
+          AURORION_EXPECTED_PUBLISHER: ${{ vars.AURORION_EXPECTED_PUBLISHER }}
+        run: ./scripts/verify-signatures.ps1
+      - run: node tests/run-startup-smoke.cjs
+      - name: Record installer SHA-256
+        shell: pwsh
+        run: |
+          Get-ChildItem dist -Filter *.exe -File | ForEach-Object {
+            $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)" | Set-Content -LiteralPath ($_.FullName + '.sha256') -Encoding ascii
+          }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Aurorion-Launcher-Windows-signed
+          path: |
+            HeliosLauncher-master/dist/*.exe
+            HeliosLauncher-master/dist/*.sha256
+          if-no-files-found: error

@@ -1,7 +1,7 @@
 const path = require('node:path')
 const { spawn } = require('node:child_process')
 
-const executable = path.resolve(__dirname, '../dist/win-unpacked/Aurorion Launcher.exe')
+const executable = process.env.AURORION_TEST_EXECUTABLE || path.resolve(__dirname, '../dist/win-unpacked/Aurorion Launcher.exe')
 const child = spawn(executable, ['--aurorion-startup-smoke'], { stdio: 'inherit', windowsHide: true })
 const watchdog = setTimeout(() => {
     console.error('Packaged launcher did not exit within 60 seconds')

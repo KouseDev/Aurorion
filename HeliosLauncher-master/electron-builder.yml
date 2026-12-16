@@ -8,15 +8,42 @@ publish: null
 asar: true
 compression: 'maximum'
 
+# Only active code and visual resources are shipped. Legacy source remains in Git.
 files:
-  - '!{dist,.gitignore,.vscode,docs,dev-app-update.yml,.nvmrc,eslint.config.mjs}'
+  - 'index.js'
+  - 'package.json'
+  - 'LICENSE.txt'
+  - 'app/official.html'
+  - 'app/aurorion-config.json'
+  - 'app/assets/css/*.css'
+  - 'app/assets/fonts/**/*'
+  - 'app/assets/images/aurorion-logo.*'
+  - 'app/assets/images/aurorion-cover.webp'
+  - 'app/assets/js/appearance.js'
+  - 'app/assets/js/imageInfo.js'
+  - 'app/assets/js/officialPreload.js'
+  - 'app/assets/js/officiallauncher.js'
+  - 'app/assets/js/automodpack.js'
+  - 'app/assets/js/directGame.js'
+  - 'app/assets/js/downloadManager.js'
+  - 'app/assets/js/managedJava.js'
+  - 'app/assets/js/prepareGame.js'
+  - 'app/assets/js/microsoftLogin.js'
+  - 'app/assets/js/performance.js'
+  - 'app/assets/js/diagnostics.js'
+  - 'app/assets/js/serverlist.js'
+  - 'app/assets/js/serverstatus.js'
+  - 'app/assets/js/scripts/official*.js'
+  - 'tests/startup-smoke.js'
 
-extraResources:
-  - 'libraries'
+# Unsigned builds are explicitly preview-only. The signed build command overrides this.
+forceCodeSigning: false
 
 # Windows Configuration
 win: 
   icon: 'build/icon.ico'
+  signtoolOptions:
+    signingHashAlgorithms: ['sha256']
   target: 
     - target: 'nsis'
       arch: 'x64'
@@ -26,7 +53,19 @@ nsis:
   oneClick: false
   perMachine: false
   allowElevation: true
+  runAfterFinish: true
   allowToChangeInstallationDirectory: true
+  installerIcon: 'build/icon.ico'
+  uninstallerIcon: 'build/icon.ico'
+  installerHeader: 'build/installerHeader.bmp'
+  installerSidebar: 'build/installerSidebar.bmp'
+  uninstallerSidebar: 'build/installerSidebar.bmp'
+  installerLanguages: ['pt_BR']
+  language: '1046'
+  shortcutName: 'Aurorion Launcher'
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  deleteAppDataOnUninstall: false
 
 # macOS Configuration
 mac:

@@ -1,13 +1,9 @@
-// Requirements
+// Isolated Aurorion launcher. Legacy Helios integration is retained in repository
+// source only; it is neither loaded nor packaged in this release.
 const { app, BrowserWindow, ipcMain, Menu, shell, clipboard, safeStorage, nativeImage } = require('electron')
-const updater = () => require('electron-updater').autoUpdater
-const ejse                              = require('ejs-electron')
-const fs                                = require('fs')
-const isDev                             = require('./app/assets/js/isdev')
-const path                              = require('path')
-const { pathToFileURL }                 = require('url')
-const { AZURE_CLIENT_ID, MSFT_OPCODE, MSFT_REPLY_TYPE, MSFT_ERROR, SHELL_OPCODE } = require('./app/assets/js/ipcconstants')
-const LangLoader                        = require('./app/assets/js/langloader')
+const fs = require('node:fs')
+const path = require('node:path')
+const { pathToFileURL } = require('node:url')
 const officialLauncher = require('./app/assets/js/officiallauncher')
 const autoModpack = require('./app/assets/js/automodpack')
 const { prepareGame } = require('./app/assets/js/prepareGame')
@@ -16,220 +12,10 @@ const aurorion = require('./app/aurorion-config.json')
 const performance = require('./app/assets/js/performance')
 const diagnostics = require('./app/assets/js/diagnostics')
 const microsoft = require('./app/assets/js/microsoftLogin')
+const viewURL = pathToFileURL(path.join(__dirname,'app','official.html')).toString()
 
-// Setup Lang
-LangLoader.setupLanguage()
-
-// Setup auto updater.
-function initAutoUpdater(event, data) {
-    const autoUpdater=updater()
-
-    if(data){
-        autoUpdater.allowPrerelease = true
-    } else {
-        // Defaults to true if application version contains prerelease components (e.g. 0.12.1-alpha.1)
-        // autoUpdater.allowPrerelease = true
-    }
-    
-    if(isDev){
-        autoUpdater.autoInstallOnAppQuit = false
-        autoUpdater.updateConfigPath = path.join(__dirname, 'dev-app-update.yml')
-    }
-    if(process.platform === 'darwin'){
-        autoUpdater.autoDownload = false
-    }
-    autoUpdater.on('update-available', (info) => {
-        event.sender.send('autoUpdateNotification', 'update-available', info)
-    })
-    autoUpdater.on('update-downloaded', (info) => {
-        event.sender.send('autoUpdateNotification', 'update-downloaded', info)
-    })
-    autoUpdater.on('update-not-available', (info) => {
-        event.sender.send('autoUpdateNotification', 'update-not-available', info)
-    })
-    autoUpdater.on('checking-for-update', () => {
-        event.sender.send('autoUpdateNotification', 'checking-for-update')
-    })
-    autoUpdater.on('error', (err) => {
-        event.sender.send('autoUpdateNotification', 'realerror', err)
-    }) 
-}
-
-// Open channel to listen for update actions.
-ipcMain.on('autoUpdateAction', (event, arg, data) => {
-    // Updates automáticas serão configuradas em uma fase posterior.
-    if (!require('./app/aurorion-config.json').autoUpdatesEnabled) return
-    const autoUpdater=updater()
-    switch(arg){
-        case 'initAutoUpdater':
-            console.log('Initializing auto updater.')
-            initAutoUpdater(event, data)
-            event.sender.send('autoUpdateNotification', 'ready')
-            break
-        case 'checkForUpdate':
-            autoUpdater.checkForUpdates()
-                .catch(err => {
-                    event.sender.send('autoUpdateNotification', 'realerror', err)
-                })
-            break
-        case 'allowPrereleaseChange':
-            if(!data){
-                const preRelComp = require('semver').prerelease(app.getVersion())
-                if(preRelComp != null && preRelComp.length > 0){
-                    autoUpdater.allowPrerelease = true
-                } else {
-                    autoUpdater.allowPrerelease = data
-                }
-            } else {
-                autoUpdater.allowPrerelease = data
-            }
-            break
-        case 'installUpdateNow':
-            autoUpdater.quitAndInstall()
-            break
-        default:
-            console.log('Unknown argument', arg)
-            break
-    }
-})
-// Redirect distribution index event from preloader to renderer.
-ipcMain.on('distributionIndexDone', (event, res) => {
-    event.sender.send('distributionIndexDone', res)
-})
-
-// Handle trash item.
-ipcMain.handle(SHELL_OPCODE.TRASH_ITEM, async (event, ...args) => {
-    try {
-        await shell.trashItem(args[0])
-        return {
-            result: true
-        }
-    } catch(error) {
-        return {
-            result: false,
-            error: error
-        }
-    }
-})
-
-// Disable hardware acceleration.
-// https://electronjs.org/docs/tutorial/offscreen-rendering
+if(aurorion.launchMode!=='official')throw new Error('Modo do launcher não suportado.')
 app.disableHardwareAcceleration()
-
-
-const REDIRECT_URI_PREFIX = 'https://login.microsoftonline.com/common/oauth2/nativeclient?'
-
-// Microsoft Auth Login
-let msftAuthWindow
-let msftAuthSuccess
-let msftAuthViewSuccess
-let msftAuthViewOnClose
-ipcMain.on(MSFT_OPCODE.OPEN_LOGIN, (ipcEvent, ...arguments_) => {
-    if (aurorion.launchMode === 'official' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(AZURE_CLIENT_ID)) {
-        ipcEvent.reply(MSFT_OPCODE.REPLY_LOGIN, MSFT_REPLY_TYPE.ERROR, MSFT_ERROR.NOT_FINISHED, arguments_[1])
-        return
-    }
-    if (msftAuthWindow) {
-        ipcEvent.reply(MSFT_OPCODE.REPLY_LOGIN, MSFT_REPLY_TYPE.ERROR, MSFT_ERROR.ALREADY_OPEN, msftAuthViewOnClose)
-        return
-    }
-    msftAuthSuccess = false
-    msftAuthViewSuccess = arguments_[0]
-    msftAuthViewOnClose = arguments_[1]
-    msftAuthWindow = new BrowserWindow({
-        title: LangLoader.queryJS('index.microsoftLoginTitle'),
-        backgroundColor: '#222222',
-        width: 520,
-        height: 600,
-        frame: true,
-        icon: getPlatformIcon('aurorion-logo')
-    })
-
-    msftAuthWindow.on('closed', () => {
-        msftAuthWindow = undefined
-    })
-
-    msftAuthWindow.on('close', () => {
-        if(!msftAuthSuccess) {
-            ipcEvent.reply(MSFT_OPCODE.REPLY_LOGIN, MSFT_REPLY_TYPE.ERROR, MSFT_ERROR.NOT_FINISHED, msftAuthViewOnClose)
-        }
-    })
-
-    msftAuthWindow.webContents.on('did-navigate', (_, uri) => {
-        if (uri.startsWith(REDIRECT_URI_PREFIX)) {
-            let queryMap = {}
-            
-            new URL(uri).searchParams.forEach((v, k) => {
-                queryMap[k] = v;
-            });
-
-            ipcEvent.reply(MSFT_OPCODE.REPLY_LOGIN, MSFT_REPLY_TYPE.SUCCESS, queryMap, msftAuthViewSuccess)
-
-            msftAuthSuccess = true
-            msftAuthWindow.close()
-            msftAuthWindow = null
-        }
-    })
-
-    msftAuthWindow.removeMenu()
-    msftAuthWindow.loadURL(`https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize?prompt=select_account&client_id=${AZURE_CLIENT_ID}&response_type=code&scope=XboxLive.signin%20offline_access&redirect_uri=https://login.microsoftonline.com/common/oauth2/nativeclient`)
-})
-
-// Microsoft Auth Logout
-let msftLogoutWindow
-let msftLogoutSuccess
-let msftLogoutSuccessSent
-ipcMain.on(MSFT_OPCODE.OPEN_LOGOUT, (ipcEvent, uuid, isLastAccount) => {
-    if (aurorion.launchMode === 'official') return
-    if (msftLogoutWindow) {
-        ipcEvent.reply(MSFT_OPCODE.REPLY_LOGOUT, MSFT_REPLY_TYPE.ERROR, MSFT_ERROR.ALREADY_OPEN)
-        return
-    }
-
-    msftLogoutSuccess = false
-    msftLogoutSuccessSent = false
-    msftLogoutWindow = new BrowserWindow({
-        title: LangLoader.queryJS('index.microsoftLogoutTitle'),
-        backgroundColor: '#222222',
-        width: 520,
-        height: 600,
-        frame: true,
-        icon: getPlatformIcon('aurorion-logo')
-    })
-
-    msftLogoutWindow.on('closed', () => {
-        msftLogoutWindow = undefined
-    })
-
-    msftLogoutWindow.on('close', () => {
-        if(!msftLogoutSuccess) {
-            ipcEvent.reply(MSFT_OPCODE.REPLY_LOGOUT, MSFT_REPLY_TYPE.ERROR, MSFT_ERROR.NOT_FINISHED)
-        } else if(!msftLogoutSuccessSent) {
-            msftLogoutSuccessSent = true
-            ipcEvent.reply(MSFT_OPCODE.REPLY_LOGOUT, MSFT_REPLY_TYPE.SUCCESS, uuid, isLastAccount)
-        }
-    })
-    
-    msftLogoutWindow.webContents.on('did-navigate', (_, uri) => {
-        if(uri.startsWith('https://login.microsoftonline.com/common/oauth2/v2.0/logoutsession')) {
-            msftLogoutSuccess = true
-            setTimeout(() => {
-                if(!msftLogoutSuccessSent) {
-                    msftLogoutSuccessSent = true
-                    ipcEvent.reply(MSFT_OPCODE.REPLY_LOGOUT, MSFT_REPLY_TYPE.SUCCESS, uuid, isLastAccount)
-                }
-
-                if(msftLogoutWindow) {
-                    msftLogoutWindow.close()
-                    msftLogoutWindow = null
-                }
-            }, 5000)
-        }
-    })
-    
-    msftLogoutWindow.removeMenu()
-    msftLogoutWindow.loadURL('https://login.microsoftonline.com/common/oauth2/v2.0/logout')
-})
 
 // Keep a global reference of the window object, if you don't, the window will
 // be closed automatically when the JavaScript object is garbage collected.
@@ -237,7 +23,7 @@ let win
 
 // Only the trusted Aurorion renderer may request these fixed actions.
 function assertOfficialSender(event) {
-    if (!win || event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame || aurorion.launchMode !== 'official') {
+    if (!win || event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame || event.senderFrame.url !== viewURL) {
         throw new Error('Ação indisponível')
     }
 }
@@ -259,9 +45,7 @@ ipcMain.handle('aurorion:server-status', async event => {
     if (!serverStatusRequest) {
         const [host, port] = aurorion.server.address.split(':')
         serverStatusRequest = Promise.resolve().then(async () => {
-            const { getServerStatus } = require('helios-core/mojang')
-            const { players } = await getServerStatus(767, host, Number(port))
-            return { online: players.online, max: players.max }
+            return require('./app/assets/js/serverstatus').getStatus(host, Number(port))
         }).catch(() => null).finally(() => { serverStatusRequest = null })
     }
     return serverStatusRequest
@@ -286,8 +70,10 @@ ipcMain.handle('aurorion:external-link', async (event, url) => {
 })
 
 let preparation = null
+let closeAfterGameAllowed = false
 function prepareOnce(event, independent = false, repair = false) {
     if (!preparation) {
+        closeAfterGameAllowed = false
         const appData = app.getPath('appData')
         let lastStage = -1
         const report = progress => {
@@ -313,6 +99,7 @@ function prepareOnce(event, independent = false, repair = false) {
                     const plan = directGame.buildLaunchPlan(prepared,session,aurorion)
                     const pid = await directGame.spawnGame(plan)
                     await diagnostics.record(appData,'game-started','PID '+pid)
+                    closeAfterGameAllowed = settings.closeAfterLaunch
                     return {ok:true, independent:true, close:settings.closeAfterLaunch,message:'Minecraft iniciou. Boa jornada!'}
                 }
                 const result = await prepareGame(appData, aurorion, report, {settings})
@@ -352,8 +139,8 @@ ipcMain.handle('aurorion:official-action', async (event, action) => {
             return {ok:true,message:'Sessão local removida.'}
         case 'close-after-game':
             // UI closes only after its own successful direct launch (explicit setting).
-            if (!preparation) app.quit()
-            return {ok:true}
+            if (!preparation && closeAfterGameAllowed) { closeAfterGameAllowed = false; app.quit(); return {ok:true} }
+            return {ok:false}
         case 'copy-ip':
             clipboard.writeText(aurorion.server.address)
             return { ok: true, message: 'IP do servidor copiado.' }
@@ -421,10 +208,7 @@ ipcMain.handle('aurorion:appearance-clear', event =>
 ipcMain.handle('aurorion:appearance-reset', event =>
     appearanceMutation(event,(a,dir)=>a.reset(dir)))
 
-let legacyRemoteInitialized=false
 function createWindow() {
-    const officialMode = aurorion.launchMode === 'official'
-
     win = new BrowserWindow({
         width: 1200,
         height: 720,
@@ -433,38 +217,32 @@ function createWindow() {
         icon: getPlatformIcon('aurorion-logo'),
         frame: false,
         webPreferences: {
-            preload: path.join(__dirname, 'app', 'assets', 'js', officialMode ? 'officialPreload.js' : 'preloader.js'),
-            nodeIntegration: !officialMode,
-            contextIsolation: officialMode,
-            sandbox: officialMode
+            preload: path.join(__dirname, 'app', 'assets', 'js', 'officialPreload.js'),
+            nodeIntegration: false,
+            nodeIntegrationInWorker: false,
+            nodeIntegrationInSubFrames: false,
+            contextIsolation: true,
+            sandbox: true,
+            webSecurity: true,
+            allowRunningInsecureContent: false,
+            webviewTag: false,
+            devTools: !app.isPackaged
         },
         backgroundColor: '#171614'
     })
-    if (!officialMode) {
-        const remoteMain=require('@electron/remote/main')
-        // Initialize only for the legacy UI, never for the lightweight mode.
-        if(!legacyRemoteInitialized){remoteMain.initialize();legacyRemoteInitialized=true}
-        remoteMain.enable(win.webContents)
-    }
 
-    const data = {
-        bkid: 0,
-        aurorion: require('./app/aurorion-config.json'),
-        lang: (str, placeHolders) => LangLoader.queryEJS(str, placeHolders)
-    }
-    Object.entries(data).forEach(([key, val]) => ejse.data(key, val))
-
-    win.webContents.on('will-navigate', event => event.preventDefault())
-    win.webContents.setWindowOpenHandler(({ url }) => {
-        if (!officialMode && url.startsWith('https://')) shell.openExternal(url)
-        return { action: 'deny' }
-    })
+    const contents=win.webContents, session=contents.session
+    session.setPermissionRequestHandler((_contents,_permission,callback)=>callback(false))
+    session.setPermissionCheckHandler(()=>false)
+    session.setDevicePermissionHandler(()=>false)
+    session.setDisplayMediaRequestHandler((_request,callback)=>callback({}))
+    session.on('will-download',event=>event.preventDefault())
+    contents.on('will-navigate', event => event.preventDefault())
+    contents.on('will-frame-navigate',event=>event.preventDefault())
+    contents.on('will-attach-webview',event=>event.preventDefault())
+    contents.setWindowOpenHandler(()=>({action:'deny'}))
     if (process.argv.includes('--aurorion-startup-smoke')) require('./tests/startup-smoke').attach(win, app)
-    win.loadURL(pathToFileURL(path.join(__dirname, 'app', 'app.ejs')).toString())
-
-    /*win.once('ready-to-show', () => {
-        win.show()
-    })*/
+    win.loadURL(viewURL).catch(()=>app.exit(1))
 
     win.removeMenu()
 

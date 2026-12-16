@@ -230,12 +230,21 @@ async function prepareIndependent(appData,config,report = () => {},deps = {}) {
     const repaired=await downloadBatch([...downloads],fetchFile,(p,stats)=>progress(3,stats?'Baixando arquivos do jogo...':'Verificando bibliotecas e recursos...',p,stats),hardware.total<10000?3:5)
     const natives = path.join(dirs.minecraft,'natives',version)
     await fs.mkdir(natives,{recursive:true})
+    const nativeNames=new Set()
     for (const file of nativeFiles) {
         const AdmZip = require('adm-zip')
-        for (const entry of new AdmZip(file).getEntries()) {
+        const entries=new AdmZip(file).getEntries()
+        if(entries.length>10000)throw fail('Pacote de bibliotecas nativas inválido.')
+        for (const entry of entries) {
             if (entry.isDirectory || !/\.dll$/i.test(entry.entryName)) continue
             const name = entry.entryName.split('/').at(-1)
-            await performance.writeAtomic(safePath(natives,name),entry.getData())
+            if(((entry.header.attr>>>16)&0xf000)===0xa000 || !/^[a-z0-9_.-]+\.dll$/i.test(name) || !Number.isSafeInteger(entry.header.size) || entry.header.size<1 || entry.header.size>64*1024**2)throw fail('Biblioteca nativa inválida.')
+            const key=name.toLowerCase()
+            if(nativeNames.has(key))throw fail('Biblioteca nativa duplicada.')
+            nativeNames.add(key)
+            const data=entry.getData()
+            if(data.length!==entry.header.size)throw fail('Tamanho inválido da biblioteca nativa.')
+            await performance.writeAtomic(safePath(natives,name),data)
         }
     }
     // Forge 1.17+ loads the patched Minecraft via its own module resolver,
