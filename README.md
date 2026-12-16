@@ -1,7 +1,41 @@
 # Aurorion Launcher
 
-Launcher auxiliar do servidor Aurorion: Minecraft 1.21.1, NeoForge 21.1.250 e AutoModpack 5.0.0-rc.7, com login e execução pelo Minecraft Launcher oficial.
+An independent, community-oriented Minecraft launcher for the Aurorion server, focused on straightforward setup and lightweight performance options. Built on [Helios Launcher](https://github.com/dscalzi/HeliosLauncher).
 
-[Instruções de desenvolvimento, preparação do perfil e sincronização](HeliosLauncher-master/README.md).
+Launcher comunitário para o servidor Aurorion, com interface em português, preparação automática dos arquivos do jogo, personalização e opções de desempenho.
 
-O launcher instala somente o AutoModpack a partir da release oficial fixada e verifica seu SHA-256. Os demais mods são sincronizados pelo servidor, dentro do jogo. A autenticação direta e a inicialização independente estão reservadas para uma etapa futura.
+## Download / Baixar
+
+**v0.4.2 — Windows x64, unsigned preview / prévia não assinada**
+
+- [Releases](https://github.com/KouseDev/Aurorion/releases)
+- [Verified CI build (source commit and test results)](https://github.com/KouseDev/Aurorion/actions/runs/49913257083)
+- [Windows build artifact (GitHub login may be required; expires)](https://github.com/KouseDev/Aurorion/actions/runs/49913257083/artifacts/17051538589)
+
+The installer is a testing preview, not a stable or digitally signed release. Keep Windows security enabled. Compare the accompanying SHA-256 file with the installer; a matching checksum checks integrity, not the publisher's identity or absence of malware. Do not bypass antivirus detections.
+
+## Features / Recursos
+
+- Minecraft 1.21.1, NeoForge 21.1.250, Java 21 and AutoModpack 5.0.0-rc.7.
+- Automatic preparation of an isolated game installation, server status, repair, appearance and memory settings.
+- Microsoft account authentication and launch currently use the official Minecraft Launcher. Independent Minecraft authentication and launch remain disabled pending Minecraft API approval and real-world testing.
+- No automatic updates or launcher telemetry are enabled in this preview.
+
+## Source and security / Código e segurança
+
+- [Development, installation and testing](HeliosLauncher-master/README.md)
+- [Automated Windows builds](.github/workflows/build-windows.yml)
+- [Code signing policy / Política de assinatura](CODE_SIGNING.md)
+- [Privacy policy / Política de privacidade](PRIVACY.md)
+- [Release notes / Notas da versão](RELEASE_NOTES.md)
+- [Report a problem](https://github.com/KouseDev/Aurorion/issues) (please remove personal information and tokens from logs).
+
+Code-signing support from SignPath Foundation has been requested, but has not been granted or enabled. We will update these public disclosures and download instructions if approved.
+
+## Licensing / Licença
+
+The project source code follows the [MIT license](LICENSE), based on [Helios Launcher](https://github.com/dscalzi/HeliosLauncher) by Daniel D. Scalzi and contributors. The original notice is preserved in [LICENSE.txt](HeliosLauncher-master/LICENSE.txt). Third-party dependencies, Minecraft, NeoForge and AutoModpack retain their own licenses and terms.
+
+Aurorion branding and bundled visual assets are not automatically covered by the software's MIT license. The maintainer has confirmed authorization to distribute the supplied logo and background with the launcher. This does not grant downstream sublicensing rights or establish that this is an official product of Aurorion Studios, Microsoft or Mojang. Asset attribution and underlying license documentation should be retained and confirmed before any code-signing eligibility review.
+
+[Official server website](https://aurorionstudios.cloud/) · [Discord](https://discord.gg/63VTffYqby)

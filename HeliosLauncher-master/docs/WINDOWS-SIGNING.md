@@ -23,10 +23,13 @@ O build com `forceCodeSigning=true` falha se a assinatura não for realizada. O 
 
 ## Opção 2: workflow protegido para certificado exportável autorizado
 
-Após revisão, será necessário disponibilizar o arquivo do workflow na branch padrão para habilitar a execução manual pelo painel do GitHub. O workflow manual `Build Windows (signed)` atende o caso de PFX/P12 que pode ser usado de modo autorizado no CI. Antes de usá-lo, configure um ambiente GitHub `windows-signing` com revisores e proteção da branch, e adicione nele os segredos `WIN_CSC_LINK` e `WIN_CSC_KEY_PASSWORD` (somente se o fornecedor permitir). Configure a variável do ambiente `AURORION_EXPECTED_PUBLISHER` com o nome validado. Não envie credenciais pelo chat ou commit. O workflow só é executado manualmente na branch de prévia conhecida, falha sem credenciais, verifica assinaturas e nunca promove automaticamente o instalador para distribuição.
+O workflow está disponível na branch padrão para execução manual pelo painel do GitHub. O workflow manual `Build Windows (signed)` atende o caso de PFX/P12 que pode ser usado de modo autorizado no CI. Antes de usá-lo, configure um ambiente GitHub `windows-signing` com revisores e proteção da branch, e adicione nele os segredos `WIN_CSC_LINK` e `WIN_CSC_KEY_PASSWORD` (somente se o fornecedor permitir). Configure a variável do ambiente `AURORION_EXPECTED_PUBLISHER` com o nome validado. Não envie credenciais pelo chat ou commit. O workflow só é executado manualmente na branch de prévia conhecida, falha sem credenciais, verifica assinaturas e nunca promove automaticamente o instalador para distribuição.
 
 Para tokens ou provedor em nuvem não exportáveis, use a opção 1 ou uma integração de CI específica do provedor. Microsoft Artifact Signing tem restrições geográficas para emissão Public Trust; confira a elegibilidade antes de contratar o serviço. Não há garantia de remover imediatamente alertas de reputação do SmartScreen.
 
 - [Electron-builder: assinatura de código](https://www.electron.build/v26/docs/features/code-signing/)
 - [Microsoft: reputação SmartScreen](https://learn.microsoft.com/pt-br/windows/apps/package-and-deploy/smartscreen-reputation)
 - [Microsoft: requisitos de Artifact Signing](https://learn.microsoft.com/pt-br/azure/artifact-signing/quickstart)
+
+
+A solicitação ao programa da SignPath Foundation foi enviada e aguarda análise. O workflow acima não é uma integração SignPath; não configure credenciais de outro provedor neste fluxo sem verificar a documentação e a autorização. Consulte a [política de assinatura](../../CODE_SIGNING.md).

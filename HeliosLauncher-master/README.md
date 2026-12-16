@@ -97,4 +97,7 @@ Os testes locais usam somente dados artificiais; não confirmam login, inicializ
 
 ## Créditos
 
-Baseada em [Helios Launcher](https://github.com/dscalzi/HeliosLauncher), de Daniel D. Scalzi e colaboradores, sob a licença MIT. Consulte [LICENSE.txt](LICENSE.txt). A identidade visual do Aurorion foi fornecida/criada para este projeto.
+Baseada em [Helios Launcher](https://github.com/dscalzi/HeliosLauncher), de Daniel D. Scalzi e colaboradores, sob a licença MIT. Consulte [LICENSE.txt](LICENSE.txt). A identidade visual foi fornecida para este projeto e seu mantenedor confirmou autorização para distribuição com o launcher. Consulte a seção de licenças do [README principal](../README.md); a licença MIT do código não concede automaticamente direitos sobre a marca e imagens.
+
+
+[Política de privacidade](../PRIVACY.md) · [Política de assinatura](../CODE_SIGNING.md)
