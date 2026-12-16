@@ -61,7 +61,8 @@ async function showMainUI(data){
 
     // Atualizações automáticas desativadas nesta versão.
 
-    await prepareSettings(true)
+    const officialMode = require('./aurorion-config.json').launchMode === 'official'
+    if (!officialMode) await prepareSettings(true)
     updateSelectedServer(data.getServerById(ConfigManager.getSelectedServer()))
     refreshServerStatus()
     setTimeout(() => {
@@ -73,7 +74,7 @@ async function showMainUI(data){
 
         // If this is enabled in a development environment we'll get ratelimited.
         // The relaunch frequency is usually far too high.
-        if(!isDev && isLoggedIn){
+        if(!officialMode && !isDev && isLoggedIn){
             validateSelectedAccount()
         }
 
@@ -81,7 +82,7 @@ async function showMainUI(data){
             currentView = VIEWS.welcome
             $(VIEWS.welcome).fadeIn(1000)
         } else {
-            if(isLoggedIn){
+            if(officialMode || isLoggedIn){
                 currentView = VIEWS.landing
                 $(VIEWS.landing).fadeIn(1000)
             } else {

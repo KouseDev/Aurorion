@@ -1,5 +1,7 @@
 # Aurorion Launcher
 
-Launcher do servidor Aurorion. Veja [instruções de desenvolvimento, compilação e estado da integração](HeliosLauncher-master/README.md).
+Launcher auxiliar do servidor Aurorion: Minecraft 1.21.1 e NeoForge 21.1.250, com login e execução pelo Minecraft Launcher oficial.
 
-A interface de prévia utiliza Minecraft 1.21.1 e NeoForge 21.1.250 como perfil-alvo. O acesso Microsoft e o lançamento do jogo ainda estão em integração.
+[Instruções de desenvolvimento, instalação e modo auxiliar](HeliosLauncher-master/README.md).
+
+A autenticação direta e a inicialização independente estão reservadas para uma etapa futura. Não há download automático de mods.

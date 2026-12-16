@@ -2,7 +2,7 @@ const remoteMain = require('@electron/remote/main')
 remoteMain.initialize()
 
 // Requirements
-const { app, BrowserWindow, ipcMain, Menu, shell } = require('electron')
+const { app, BrowserWindow, ipcMain, Menu, shell, clipboard } = require('electron')
 const autoUpdater                       = require('electron-updater').autoUpdater
 const ejse                              = require('ejs-electron')
 const fs                                = require('fs')
@@ -12,6 +12,8 @@ const semver                            = require('semver')
 const { pathToFileURL }                 = require('url')
 const { AZURE_CLIENT_ID, MSFT_OPCODE, MSFT_REPLY_TYPE, MSFT_ERROR, SHELL_OPCODE } = require('./app/assets/js/ipcconstants')
 const LangLoader                        = require('./app/assets/js/langloader')
+const officialLauncher = require('./app/assets/js/officiallauncher')
+const aurorion = require('./app/aurorion-config.json')
 
 // Setup Lang
 LangLoader.setupLanguage()
@@ -227,6 +229,45 @@ ipcMain.on(MSFT_OPCODE.OPEN_LOGOUT, (ipcEvent, uuid, isLastAccount) => {
 // Keep a global reference of the window object, if you don't, the window will
 // be closed automatically when the JavaScript object is garbage collected.
 let win
+
+// Only the trusted Aurorion renderer may request these fixed actions.
+function assertOfficialSender(event) {
+    if (!win || event.sender !== win.webContents || aurorion.launchMode !== 'official') {
+        throw new Error('Ação indisponível')
+    }
+}
+
+ipcMain.handle('aurorion:official-status', async event => {
+    assertOfficialSender(event)
+    return officialLauncher.getStatus(app.getPath('appData'), aurorion.server)
+})
+
+ipcMain.handle('aurorion:official-action', async (event, action) => {
+    assertOfficialSender(event)
+    const appData = app.getPath('appData')
+    switch (action) {
+        case 'copy-ip':
+            clipboard.writeText(aurorion.server.address)
+            return { ok: true, message: 'IP do servidor copiado.' }
+        case 'copy-directory':
+            clipboard.writeText(officialLauncher.getDirectories(appData).game)
+            return { ok: true, message: 'Diretório de jogo copiado.' }
+        case 'open-mods':
+            if (process.platform !== 'win32') return { ok: false, message: 'O perfil guiado é destinado ao Windows.' }
+            await officialLauncher.openModsFolder(appData, shell)
+            return { ok: true, message: 'Pasta de mods aberta. Adicione os arquivos fornecidos pelo servidor.' }
+        case 'official-launcher':
+            return officialLauncher.openOfficialLauncher(shell)
+        case 'download-neoforge':
+            await shell.openExternal(officialLauncher.installerUrl(aurorion.server.neoForgeVersion))
+            return { ok: true, message: 'Download solicitado no navegador. Execute o instalador com Java 21.' }
+        case 'download-minecraft':
+            await shell.openExternal('https://www.minecraft.net/pt-br/download')
+            return { ok: true, message: 'Página oficial aberta no navegador.' }
+        default:
+            throw new Error('Ação desconhecida')
+    }
+})
 
 function createWindow() {
 

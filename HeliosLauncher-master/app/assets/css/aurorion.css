@@ -68,3 +68,39 @@ button:focus-visible, a:focus-visible { outline:2px solid #e0ccff !important; ou
 #landingContainer > #lower > #right { width:55%; }
 #avatarContainer { flex-shrink:0; }
 #settingsNavUpdate, .settingsFieldContainer:has(#settingsAllowPrerelease) { display:none !important; }
+
+/* Official launcher setup mode */
+body[data-launch-mode="official"] #aurorionLoginButton,
+body[data-launch-mode="official"] #avatarContainer,
+body[data-launch-mode="official"] #internalMedia,
+body[data-launch-mode="official"] #mediaContent .mediaDivider,
+body[data-launch-mode="official"] #server_selection_button,
+body[data-launch-mode="official"] #launch_content .bot_divider { display:none !important; }
+body[data-launch-mode="official"] #launch_button { font-size:15px; min-width:210px; }
+body[data-launch-mode="official"] #user_text { max-width:145px; white-space:normal; line-height:1.5; font-weight:600; }
+.aurorion-address-row { display:flex; align-items:center; gap:10px; margin-top:15px; flex-wrap:wrap; }
+.aurorion-address-row .aurorion-address { margin:0; }
+.aurorion-inline-button { border:1px solid #a38bd0; border-radius:5px; background:transparent; padding:6px 10px; color:#e6d8ff; font-size:11px; cursor:pointer; }
+.aurorion-inline-button:hover,.aurorion-setup-secondary:hover { background:#39275b; }
+#aurorionSetupDialog { width:min(750px,calc(100vw - 52px)); max-height:calc(100vh - 65px); padding:25px 28px; box-sizing:border-box; background:#171127; color:#f9f4ff; border:1px solid #a78bfa70; border-radius:15px; box-shadow:0 28px 100px #05020bbd; overflow:auto; font-family:'Segoe UI',Arial,sans-serif; }
+#aurorionSetupDialog::backdrop { background:#090614b8; backdrop-filter:blur(5px); }
+.aurorion-setup-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
+.aurorion-setup-head h2 { margin:6px 0 14px; font-family:Georgia,serif; font-size:29px; font-weight:normal; }
+#aurorionSetupClose { border:1px solid #71618e; border-radius:7px; font-size:23px; line-height:1; width:34px; height:34px; background:transparent; color:#d8c4ff; cursor:pointer; }
+.aurorion-setup-status { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border:1px solid #a78bfa45; background:#261b3f; border-radius:8px; font-size:13px; color:#e2cef9; }
+#aurorionSetupStatus[data-ready="true"] { color:#a6e6c1; }
+.aurorion-setup-steps { margin:12px 0; padding:0; list-style:none; counter-reset:steps; }
+.aurorion-setup-steps li { counter-increment:steps; display:grid; grid-template-columns:27px minmax(0,1fr) auto; align-items:center; gap:11px; padding:11px 0; border-bottom:1px solid #a78bfa28; }
+.aurorion-setup-steps li::before { content:counter(steps); width:25px; height:25px; border-radius:50%; background:#322351; color:#e4d0ff; display:grid; place-items:center; font-size:12px; }
+.aurorion-setup-steps strong,.aurorion-setup-join strong { font-size:14px; color:#f8f0ff; }
+.aurorion-setup-steps p,.aurorion-setup-join p { font-size:12px; line-height:1.45; color:#cbbcdf; margin-top:3px; }
+.aurorion-setup-secondary { background:#281d41; border:1px solid #715899; color:#f0e7ff; padding:8px 10px; border-radius:6px; cursor:pointer; font-size:12px; max-width:145px; }
+#aurorionGameDirectory { display:block; margin-top:6px; overflow-wrap:anywhere; font-size:11px; color:#e6d5ff; -webkit-user-select:text; }
+.aurorion-setup-join { display:flex; align-items:center; justify-content:space-between; padding:9px 12px; border:1px solid #a78bfa35; border-radius:7px; }
+.aurorion-setup-disclaimer { color:#c9bbdf; font-size:12px; margin:10px 0; line-height:1.4; }
+.aurorion-setup-footer { display:flex; gap:10px; justify-content:flex-end; align-items:center; }
+#aurorionSetupFeedback { flex:1; min-width:0; font-size:12px; color:#b5e8c7; line-height:1.4; }
+#aurorionSetupFeedback[data-error="true"] { color:#ffc3c3; }
+.aurorion-primary { background:linear-gradient(115deg,#7145db,#a16aea); border:1px solid #c4acf6; border-radius:8px; color:white; padding:12px 16px; font-weight:650; cursor:pointer; white-space:nowrap; }
+.aurorion-primary:disabled,.aurorion-setup-secondary:disabled,.aurorion-inline-button:disabled { opacity:.55; cursor:wait; }
+body:not([data-launch-mode="official"]) #aurorionCopyIp { display:none; }

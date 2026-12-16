@@ -13,7 +13,7 @@
                 <p>Uma jornada além das estrelas.</p>
                 <div class="aurorion-version">NeoForge <%= aurorion.server.neoForgeVersion %></div>
                 <a class="aurorion-discord" href="<%= aurorion.discordUrl %>">Entrar no Discord <span aria-hidden="true">↗</span></a>
-                <p class="aurorion-address"><%= aurorion.server.address %></p>
+                <div class="aurorion-address-row"><span class="aurorion-address"><%= aurorion.server.address %></span> <button class="aurorion-inline-button" id="aurorionCopyIp" type="button">Copiar IP</button></div>
             </section>
         </div>
         <div id="right">
@@ -150,11 +150,11 @@
         <div id="right">
             <div class="bot_wrapper">
                 <div id="launch_content">
-                    <button id="launch_button" type="button"><%- lang('landing.launchButton') %></button>
+                    <button id="launch_button" type="button"><%= aurorion.launchMode === 'official' ? 'PREPARAR E JOGAR' : lang('landing.launchButton') %></button>
                     <div class="bot_divider"></div>
                     <button id="server_selection_button" class="bot_label"><%- lang('landing.launchButtonPlaceholder') %></button>
                 </div>
-                <p id="aurorionLaunchNotice" class="aurorion-launch-notice">Integração NeoForge em preparação</p>
+                <p id="aurorionLaunchNotice" class="aurorion-launch-notice">Preparação manual · login pelo Minecraft Launcher</p>
                 <div id="launch_details">
                     <div id="launch_details_left">
                         <span id="launch_progress_label">0%</span>
@@ -226,5 +226,22 @@
             </div>
         </div>
     </div>
+    <dialog id="aurorionSetupDialog" aria-labelledby="aurorionSetupTitle">
+        <div class="aurorion-setup-head">
+            <div><span class="aurorion-overline">MINECRAFT <%= aurorion.server.minecraftVersion %></span><h2 id="aurorionSetupTitle">Preparar Aurorion</h2></div>
+            <button id="aurorionSetupClose" type="button" aria-label="Fechar">×</button>
+        </div>
+        <div class="aurorion-setup-status"><span id="aurorionSetupStatus" role="status">Verificando NeoForge...</span><button class="aurorion-inline-button" type="button" data-setup-action="refresh">Verificar novamente</button></div>
+        <ol class="aurorion-setup-steps">
+            <li><div><strong>Instale o Minecraft Launcher</strong><p>Entre nele com uma conta que tenha Minecraft Java Edition. Inicie a versão 1.21.1 uma vez e feche o jogo e o launcher.</p></div><button class="aurorion-setup-secondary" type="button" data-setup-action="download-minecraft">Página oficial</button></li>
+            <li><div><strong>Instale NeoForge <%= aurorion.server.neoForgeVersion %></strong><p>Execute o .jar com Java 21 e escolha a opção de instalação do cliente.</p></div><button class="aurorion-setup-secondary" type="button" data-setup-action="download-neoforge">Baixar instalador</button></li>
+            <li><div><strong>Crie o perfil Aurorion</strong><p>Na aba Instalações do Minecraft Launcher, escolha a versão NeoForge <%= aurorion.server.neoForgeVersion %> e use esta pasta de jogo:</p><code id="aurorionGameDirectory">Verificando...</code></div><button class="aurorion-setup-secondary" type="button" data-setup-action="copy-directory">Copiar pasta</button></li>
+            <li><div><strong>Adicione os mods do servidor</strong><p>Coloque os mods de cliente compatíveis na pasta indicada. Nenhum mod é baixado automaticamente.</p></div><button class="aurorion-setup-secondary" type="button" data-setup-action="open-mods">Abrir pasta de mods</button></li>
+        </ol>
+        <div class="aurorion-setup-join"><div><strong>Servidor Aurorion</strong><p><%= aurorion.server.address %></p></div><button class="aurorion-inline-button" type="button" data-setup-action="copy-ip">Copiar IP</button></div>
+        <p class="aurorion-setup-disclaimer">Selecione o perfil Aurorion e inicie o jogo pelo Minecraft Launcher. No multijogador, adicione o servidor com o IP acima.</p>
+        <div class="aurorion-setup-footer"><p id="aurorionSetupFeedback" role="status" aria-live="polite"></p><button type="button" class="aurorion-primary" data-setup-action="official-launcher">Abrir Minecraft Launcher</button></div>
+    </dialog>
+    <script src="./assets/js/scripts/officialSetup.js"></script>
     <script src="./assets/js/scripts/landing.js"></script>
 </div>

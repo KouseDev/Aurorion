@@ -102,6 +102,10 @@ function setLaunchEnabled(val){
 
 // Bind launch button
 document.getElementById('launch_button').addEventListener('click', async e => {
+    if (aurorionConfig.launchMode === 'official') {
+        await showOfficialSetup()
+        return
+    }
     if (!ConfigManager.getSelectedAccount()) {
         loginOptionsCancelEnabled(false)
         loginOptionsViewOnLoginSuccess = VIEWS.landing
@@ -173,7 +177,7 @@ function updateSelectedAccount(authUser){
             document.getElementById('avatarContainer').style.backgroundImage = `url('https://mc-heads.net/body/${authUser.uuid}/right')`
         }
     }
-    user_text.textContent = username
+    user_text.textContent = aurorionConfig.launchMode === 'official' ? 'Login pelo Minecraft Launcher' : username
 }
 updateSelectedAccount(ConfigManager.getSelectedAccount())
 
@@ -189,7 +193,7 @@ function updateSelectedServer(serv){
         animateSettingsTabRefresh()
     }
     setLaunchEnabled(serv != null)
-    document.getElementById('aurorionLaunchNotice').hidden = aurorionConfig.distributionReady
+    document.getElementById('aurorionLaunchNotice').hidden = aurorionConfig.launchMode !== 'official' && aurorionConfig.distributionReady
 }
 // Real text is set in uibinder.js on distributionIndexDone.
 server_selection_button.innerHTML = '&#8226; ' + Lang.queryJS('landing.selectedServer.loading')

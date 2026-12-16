@@ -19,5 +19,6 @@
   "discordUrl": "https://discord.gg/63VTffYqby",
   "microsoftClientId": "",
   "distributionReady": false,
-  "autoUpdatesEnabled": false
+  "autoUpdatesEnabled": false,
+  "launchMode": "official"
 }
