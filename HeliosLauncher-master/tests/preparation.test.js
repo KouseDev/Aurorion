@@ -79,8 +79,8 @@ test('prepares all stages in an isolated directory without touching auth files',
     await assert.rejects(ensureProfiles([file],dirs,config.server,'java.exe'))
     assert.equal(await fs.readFile(file,'utf8'),'bad JSON')
 })
-test('refuses to modify installation while Minecraft Launcher or Java is active', async () => {
+test('refuses to modify installation while Minecraft Launcher is active but allows unrelated Java', async () => {
     await assert.rejects(assertClosed(async () => ({stdout:'"MinecraftLauncher.exe","123","Console","1","4 K"'})), /Feche/)
-    await assert.rejects(assertClosed(async () => ({stdout:'"javaw.exe","123","Console","1","4 K"'})), /Feche/)
+    await assert.doesNotReject(assertClosed(async () => ({stdout:'"javaw.exe","123","Console","1","4 K"'})))
     await assert.doesNotReject(assertClosed(async () => ({stdout:'"explorer.exe","123","Console","1","4 K"'})))
 })

@@ -28,7 +28,7 @@ npm ci
 npm run dist:win
 ```
 
-O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.2.0.exe`. Nesta fase não há assinatura digital, publicação automática nem mecanismo de atualização ativo.
+O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.3.0.exe`. Nesta fase não há assinatura digital, publicação automática nem mecanismo de atualização ativo.
 
 ## Como jogar (modo auxiliar automático)
 
@@ -48,9 +48,28 @@ Documentação oficial: [Instalar NeoForge](https://docs.neoforged.net/user/docs
 
 A verificação local lê o manifesto de versão NeoForge e verifica o arquivo AutoModpack, sem ler credenciais. Ela não garante a instalação completa do NeoForge, a seleção do perfil, a ausência de mods conflitantes com nomes alterados ou a compatibilidade com o servidor. A abertura do launcher pelo menu Iniciar depende de ele estar instalado e registrado no Windows. Caso não abra, inicie manualmente. A seleção do perfil no Minecraft Launcher e a entrada no Multiplayer continuam manuais; a criação do perfil é automática.
 
-## Estado da integração
+## Versão 0.3.0 — desempenho e motor independente (prévia)
 
-O arquivo `app/aurorion-config.json` contém o perfil-alvo do servidor e `launchMode: "official"`. A autenticação direta e a inicialização independente permanecem desativadas. Para retomá-las, será necessário registrar um Client ID próprio, implementar e validar o carregador NeoForge e revisar a segurança da arquitetura Electron, OAuth e armazenamento de tokens. Não defina `distributionReady` como true sem uma implementação completa. Não há mecanismo de atualização automática do launcher nem distribuição própria do modpack. Apenas o AutoModpack é instalado pelo launcher; os outros mods são sincronizados dentro do jogo pelo AutoModpack, conforme a configuração do servidor.
+Abra **Configurações** na tela inicial. A memória é sugerida com base na RAM física e pode ser ajustada em passos de 512 MiB; não representa a memória total que o jogo usará. A opção gráfica leve aplica valores conservadores de renderização, simulação, partículas e FPS somente ao diretório Aurorion (faz backup de opções existentes). Desmarcá-la impede novas alterações, mas não restaura automaticamente as opções antigas. Não altera/remove mods ou desativa proteções de segurança. Teste com o modpack completo antes de declarar um mínimo de RAM.
+
+O modo auxiliar permanece como padrão; a RAM é aplicada automaticamente ao perfil Aurorion. A procura do launcher oficial considera o identificador da Microsoft Store e o menu Iniciar; a abertura ainda pode falhar dependendo da instalação. Abra manualmente quando a abertura falhar. Programas Java não relacionados deixam de bloquear a preparação; o Java privado do Aurorion continua protegido contra alterações durante uso. A opção de encerrar o Aurorion após iniciar aplica-se apenas ao motor direto.
+
+Em **Configurações → Preparar arquivos**, teste a instalação independente: não requer a instalação do Minecraft Launcher. Ela usa %APPDATA%/Aurorion/minecraft para manifestos, bibliotecas, Minecraft, NeoForge e recursos oficiais; %APPDATA%/Aurorion/runtime para Java; %APPDATA%/Aurorion/game para mods, opções e servidor. O jogo isolado é compartilhado entre os modos, sem copiar credenciais da instalação oficial. Preparar pela primeira vez consome vários GB adicionais, e o jogo não é lançado até a autenticação estar disponível. O AutoModpack continua responsável pela sincronização real no servidor.
+
+O botão **Diagnóstico** abre %APPDATA%/Aurorion/diagnostics.log com etapas e códigos de erro, sem senhas, tokens, comandos de execução ou respostas de autenticação. Para erros do jogo, consulte game/logs/latest.log e game/crash-reports, revisando informações pessoais antes de compartilhar.
+
+### Login próprio e ativação futura
+
+A implementação de autenticação usa navegador padrão, OAuth 2.0 Authorization Code + PKCE e callback de loopback, troca Xbox Live/XSTS/Minecraft, consulta de licença e perfil. O refresh token, quando disponível, é cifrado pelo Electron safeStorage no Windows. Nenhum token é enviado ao renderer. A opção de remover o login apaga a sessão local. A execução usa Java diretamente com RAM limitada e Quick Play no servidor; o launcher poderá fechar depois de confirmar a criação e sobrevida inicial do processo (não significa conexão ao servidor confirmada). O Minecraft precisa receber um token legítimo nos argumentos da aplicação, como em outros launchers.
+
+Para habilitar após aprovação:
+- Registrar aplicativo Microsoft Entra público de desktop que aceite contas Microsoft pessoais.
+- Configurar URI de redirecionamento **http://localhost/aurorion** como aplicativo móvel/desktop, sem segredo de cliente. A porta é selecionada dinamicamente pela aplicação.
+- Obter aprovação explícita de acesso às APIs de jogos Minecraft Java. Um Client ID por si só não é autorização. [Registro Microsoft](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app) · [Processo de revisão Minecraft](https://help.minecraft.net/hc/en-us/articles/16254801392141-New-Java-Edition-Game-Service-API-Review-or-Application-Process).
+- Após aprovação, configurar o Client ID público próprio no campo microsoftClientId e directLaunchEnabled como true em app/aurorion-config.json. Mantenha launchMode como official (interface isolada), distributionReady e autoUpdatesEnabled como false. Não use IDs de outros launchers.
+- Testar autenticação real, licença, refresh, inicialização NeoForge, primeiro download AutoModpack e reinicialização, Quick Play e uso de memória real antes da distribuição.
+
+Os testes locais usam somente dados artificiais; não confirmam login, inicialização efetiva do jogo, compatibilidade AutoModpack ou desempenho no PC do jogador. Não publique o modo direto como estável até esses testes.
 
 ## Créditos
 

@@ -8,6 +8,7 @@ const java = require('./managedJava')
 const official = require('./officiallauncher')
 const automodpack = require('./automodpack')
 const serverList = require('./serverlist')
+const performance = require('./performance')
 
 const PROFILE_NAMES = ['launcher_profiles.json', 'launcher_profiles_microsoft_store.json']
 const PROFILE_ID = '8b0f69d95ce2476aa7bf8fdf0462f290'
@@ -43,7 +44,7 @@ function parseProfile(raw) {
 function pathKey(value) {
     return typeof value === 'string' ? path.resolve(value).replace(/\\/g, '/').toLowerCase() : ''
 }
-function updateProfile(data, dirs, server, javaExe, now = new Date().toISOString()) {
+function updateProfile(data, dirs, server, javaExe, now = new Date().toISOString(), settings = performance.validate()) {
     // Existing profiles and opaque non-profile properties stay untouched.
     let key = Object.keys(data.profiles).find(k => k === PROFILE_ID && isObject(data.profiles[k]) && pathKey(data.profiles[k].gameDir) === pathKey(dirs.game))
     if (!key) key = Object.keys(data.profiles).find(k => {
@@ -56,17 +57,18 @@ function updateProfile(data, dirs, server, javaExe, now = new Date().toISOString
     const previous = isObject(data.profiles[key]) ? data.profiles[key] : {}
     const profile = { ...previous, name: 'Aurorion', type: 'custom', lastVersionId: VERSION_ID(server),
         gameDir: dirs.game, javaDir: path.join(path.dirname(javaExe), 'javaw.exe'),
+        javaArgs: performance.memoryArgs(settings).join(' '),
         icon: previous.icon || 'Grass', created: previous.created || now, lastUsed: now }
     data.profiles[key] = profile
     // Set only the selected installation, never the selected account.
     data.selectedProfile = key
     return key
 }
-async function ensureProfiles(files, dirs, server, javaExe) {
+async function ensureProfiles(files, dirs, server, javaExe, settings) {
     for (const file of files) {
         const before = await fs.readFile(file, 'utf8')
         const data = parseProfile(before)
-        updateProfile(data, dirs, server, javaExe)
+        updateProfile(data, dirs, server, javaExe, undefined, settings)
         const staging = file + '.aurorion-' + randomUUID() + '.tmp'
         try {
             await fs.writeFile(staging, JSON.stringify(data, null, 2) + '\n', { flag: 'wx' })
@@ -75,11 +77,20 @@ async function ensureProfiles(files, dirs, server, javaExe) {
         } finally { await fs.rm(staging, { force: true }) }
     }
 }
-async function assertClosed(execute = run) {
+async function assertClosed(execute = run, appData = null, independent = false) {
     const { stdout } = await execute('tasklist.exe', ['/FO', 'CSV', '/NH'], { windowsHide: true, timeout: 15000, maxBuffer: 4 * 1024 * 1024 })
     // Process image names only, not command lines or credentials.
-    if (/^"(?:MinecraftLauncher(?:Beta)?|Minecraft|Minecraft\.Windows|MinecraftWindows|javaw|java)\.exe",/im.test(stdout)) {
-        throw err('Feche o Minecraft, o Minecraft Launcher e outros programas Java antes de preparar o jogo. Depois clique em Tentar novamente.')
+    if (!independent && /^"(?:MinecraftLauncher(?:Beta)?|Minecraft|Minecraft\.Windows|MinecraftWindows)\.exe",/im.test(stdout)) {
+        throw err('Feche o Minecraft Launcher (inclusive na bandeja do Windows) antes de atualizar seu perfil. Feche também o jogo se estiver aberto. Depois clique em Tentar novamente.')
+    }
+    if (appData && /^"(?:javaw|java)\.exe",/im.test(stdout)) {
+        // Only compare executable locations for active Java processes, never command lines.
+        const query = "Get-CimInstance Win32_Process -Filter \"Name='java.exe' OR Name='javaw.exe'\" | ForEach-Object { $_.ExecutablePath }"
+        const result = await execute('powershell.exe',['-NoLogo','-NoProfile','-NonInteractive','-Command',query],{windowsHide:true,timeout:15000,maxBuffer:1024*1024})
+        const runtime = pathKey(path.join(appData,'Aurorion','runtime'))+'/'
+        if (result.stdout.split(/\r?\n/).some(line=>line.trim() && pathKey(line.trim()).startsWith(runtime))) {
+            throw err('Feche o Minecraft do Aurorion antes de preparar os arquivos.')
+        }
     }
 }
 
@@ -101,6 +112,13 @@ async function installedVersion(minecraftDir, server) {
             const file = path.join(minecraftDir, 'libraries', ...parts)
             const stat = await fs.lstat(file)
             if (!stat.isFile() || stat.size === 0 || (artifact.size > 0 && stat.size !== artifact.size)) return false
+        }
+        if (server.neoForgeVersion === '21.1.250') {
+            const outputs = [
+                'net/neoforged/neoforge/21.1.250/neoforge-21.1.250-client.jar',
+                'net/minecraft/client/1.21.1-20240808.144430/client-1.21.1-20240808.144430-extra.jar'
+            ]
+            for (const rel of outputs) if (!await fileExists(path.join(minecraftDir,'libraries',...rel.split('/')))) return false
         }
         return true
     } catch { return false }
@@ -136,9 +154,10 @@ async function ensureNeoForge(dirs, server, spec, javaExe, report, options = {})
 
 async function prepareGame(appData, config, report = () => {}, options = {}) {
     const dirs = { ...official.getDirectories(appData), runtime: path.join(appData, 'Aurorion', 'runtime') }
-    const checkClosed = options.checkClosed || assertClosed
+    const checkClosed = options.checkClosed || (() => assertClosed(run, appData))
     const progress = (stage, message, percent = null) => report({ stage, message, percent })
     progress(0, 'Verificando a instalação do Minecraft Launcher...')
+    const settings = options.settings || await performance.read(appData)
     let files = await profileFiles(dirs.minecraft)
     if (!files.length) return { ok: false, needsLauncher: true, message: 'Abra o Minecraft Launcher oficial uma vez, entre na sua conta e feche-o. Depois clique em Tentar novamente. Não precisa criar o perfil.' }
     await checkClosed()
@@ -160,7 +179,8 @@ async function prepareGame(appData, config, report = () => {}, options = {}) {
     progress(5, 'Salvando o servidor e o perfil Aurorion...')
     await checkClosed()
     await (options.ensureServer || serverList.ensureServer)(dirs.game, config.server)
-    await ensureProfiles(files, dirs, config.server, javaExe)
+    await performance.graphics(dirs.game, settings)
+    await ensureProfiles(files, dirs, config.server, javaExe, settings)
     progress(6, 'Aurorion preparado!')
     return { ok: true, message: 'Perfil Aurorion preparado. Selecione-o no Minecraft Launcher oficial e clique em Jogar.' }
 }

@@ -130,3 +130,17 @@ body[data-launch-mode="official"] #externalMedia { display:none; }
 .step-icon { width:21px; text-align:center; font-weight:bold; }
 #aurorionSetupClose:disabled { opacity:.4; cursor:wait; }
 #aurorionSetupDialog .aurorion-setup-footer { flex-wrap:wrap; }
+
+/* Lightweight performance preferences, independent of the legacy settings UI. */
+#aurorionOpenSettings { margin-top:8px; color:#f0e3ff; background:#251a39d9; border-radius:7px; font-size:12px; padding:9px 12px; }
+#aurorionPerformanceDialog { width:min(530px,calc(100vw - 50px)); max-height:calc(100vh - 55px); padding:25px; box-sizing:border-box; background:#171127; color:#f9f4ff; border:1px solid #a78bfa70; border-radius:15px; overflow:auto; font-family:'Segoe UI',Arial,sans-serif; }
+#aurorionPerformanceDialog::backdrop { background:#090614be; }
+.aurorion-perf-section { padding:13px 0; border-top:1px solid #a78bfa35; }
+.aurorion-perf-section label { font-size:14px; display:block; }
+.aurorion-perf-section strong { display:block; color:#c8a7ff; font-size:27px; margin:6px 0; }
+.aurorion-perf-section input[type=range] { width:100%; accent-color:#a777f3; }
+.aurorion-perf-section h3 { margin:0 0 7px; font-size:15px; }
+.aurorion-perf-section p,#aurorionPerfFeedback { color:#cbbbde; font-size:12px; line-height:1.5; margin:6px 0 10px; }
+.aurorion-perf-option { margin-top:12px; }
+.aurorion-perf-option input { accent-color:#a777f3; margin-right:7px; }
+#aurorionPerformanceDialog .aurorion-setup-secondary { max-width:none; }

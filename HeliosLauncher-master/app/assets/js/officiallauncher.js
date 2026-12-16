@@ -43,7 +43,7 @@ async function openModsFolder(appData, shell) {
 async function openOfficialLauncher(shell, platform = process.platform, env = process.env, execute = run) {
     if (platform !== 'win32') return { ok: false, message: 'A abertura automática está disponível somente no Windows. Abra o Minecraft Launcher pelo seu sistema.' }
     const script = "$ErrorActionPreference = 'Stop'; " +
-        "$launcher = Get-StartApps -Name 'Minecraft Launcher' | Where-Object { $_.Name -eq 'Minecraft Launcher' } | Select-Object -First 1; " +
+        "$launcher = Get-StartApps | Where-Object { $_.Name -eq 'Minecraft Launcher' -or $_.AppID -like 'Microsoft.4297127D64EC6_*!*' -or $_.Name -like '*Minecraft*Launcher*' } | Select-Object -First 1; " +
         "if (-not $launcher) { exit 3 }; " +
         "Start-Process -FilePath explorer.exe -ArgumentList ('shell:AppsFolder\\' + $launcher.AppID)"
     try {

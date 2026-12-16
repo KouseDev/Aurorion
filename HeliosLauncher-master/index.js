@@ -2,7 +2,7 @@ const remoteMain = require('@electron/remote/main')
 remoteMain.initialize()
 
 // Requirements
-const { app, BrowserWindow, ipcMain, Menu, shell, clipboard } = require('electron')
+const { app, BrowserWindow, ipcMain, Menu, shell, clipboard, safeStorage } = require('electron')
 const autoUpdater                       = require('electron-updater').autoUpdater
 const ejse                              = require('ejs-electron')
 const fs                                = require('fs')
@@ -17,6 +17,10 @@ const autoModpack = require('./app/assets/js/automodpack')
 const { prepareGame } = require('./app/assets/js/prepareGame')
 const { PreparationError } = require('./app/assets/js/managedJava')
 const aurorion = require('./app/aurorion-config.json')
+const performance = require('./app/assets/js/performance')
+const diagnostics = require('./app/assets/js/diagnostics')
+const directGame = require('./app/assets/js/directGame')
+const microsoft = require('./app/assets/js/microsoftLogin')
 
 // Setup Lang
 LangLoader.setupLanguage()
@@ -124,7 +128,7 @@ let msftAuthSuccess
 let msftAuthViewSuccess
 let msftAuthViewOnClose
 ipcMain.on(MSFT_OPCODE.OPEN_LOGIN, (ipcEvent, ...arguments_) => {
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(AZURE_CLIENT_ID)) {
+    if (aurorion.launchMode === 'official' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(AZURE_CLIENT_ID)) {
         ipcEvent.reply(MSFT_OPCODE.REPLY_LOGIN, MSFT_REPLY_TYPE.ERROR, MSFT_ERROR.NOT_FINISHED, arguments_[1])
         return
     }
@@ -179,6 +183,7 @@ let msftLogoutWindow
 let msftLogoutSuccess
 let msftLogoutSuccessSent
 ipcMain.on(MSFT_OPCODE.OPEN_LOGOUT, (ipcEvent, uuid, isLastAccount) => {
+    if (aurorion.launchMode === 'official') return
     if (msftLogoutWindow) {
         ipcEvent.reply(MSFT_OPCODE.REPLY_LOGOUT, MSFT_REPLY_TYPE.ERROR, MSFT_ERROR.ALREADY_OPEN)
         return
@@ -284,21 +289,44 @@ ipcMain.handle('aurorion:external-link', async (event, url) => {
 })
 
 let preparation = null
-function prepareOnce(event) {
+function prepareOnce(event, independent = false) {
     if (!preparation) {
+        const appData = app.getPath('appData')
+        let lastStage = -1
         const report = progress => {
+            if (progress.stage !== lastStage) {
+                lastStage = progress.stage
+                void diagnostics.record(appData, 'stage', String(lastStage))
+            }
             if (!event.sender.isDestroyed()) event.sender.send('aurorion:prepare-progress', progress)
         }
         preparation = (async () => {
             try {
-                const result = await prepareGame(app.getPath('appData'), aurorion, report)
-                if (!result.ok) return result
+                await diagnostics.record(appData, independent ? 'independent-start' : 'official-start')
+                const settings = await performance.read(appData)
+                if (independent) {
+                    const prepared = await directGame.prepareIndependent(appData, aurorion, report, {settings})
+                    if (!microsoft.enabled(aurorion)) {
+                        await diagnostics.record(appData, 'independent-prepared')
+                        return {ok:true, independent:true, message:'Arquivos preparados sem o Minecraft Launcher. O login Microsoft ainda aguarda aprovação; a execução direta está desativada.'}
+                    }
+                    report({stage:6,message:'Autenticando sua conta Microsoft pelo navegador...',percent:null})
+                    const session = await microsoft.login(aurorion, appData, safeStorage, url => shell.openExternal(url))
+                    const plan = directGame.buildLaunchPlan(prepared,session,aurorion)
+                    const pid = await directGame.spawnGame(plan)
+                    await diagnostics.record(appData,'game-started','PID '+pid)
+                    return {ok:true, independent:true, close:settings.closeAfterLaunch,message:'Minecraft iniciou. Boa jornada!'}
+                }
+                const result = await prepareGame(appData, aurorion, report, {settings})
+                if (!result.ok) {await diagnostics.record(appData,'official-needs-initialization');return result}
                 const opened = await officialLauncher.openOfficialLauncher(shell)
-                return { ok: true, launcherOpened: opened.ok, message: 'Tudo preparado. ' + opened.message + ' Selecione Aurorion, clique em Jogar e entre no servidor pelo Multiplayer.' }
+                await diagnostics.record(appData, opened.ok ? 'official-open-requested' : 'official-open-failed')
+                return {ok:true, launcherOpened:opened.ok, message:'Perfil preparado. '+opened.message+' Escolha Aurorion e clique em Jogar.'}
             } catch (error) {
-                console.error('Preparação:', error.name)
-                return { ok: false, message: error instanceof PreparationError || error instanceof autoModpack.AutoModpackError
-                    ? error.message : 'Não foi possível preparar o jogo. Verifique a conexão, o espaço em disco e se o Minecraft está fechado.' }
+                // Do not log raw exceptions, request bodies, tokens or argument arrays.
+                await diagnostics.record(appData,'preparation-failed','stage '+lastStage+' / '+(error.code && /^[A-Z_0-9]+$/.test(error.code) ? error.code : 'ERROR'))
+                return {ok:false, message:error instanceof PreparationError || error instanceof autoModpack.AutoModpackError
+                    ? error.message : 'Não foi possível preparar o jogo. Verifique a conexão, o espaço em disco e se o Minecraft está fechado. Consulte Diagnóstico nas configurações.'}
             }
         })().finally(() => { preparation = null })
     }
@@ -309,6 +337,22 @@ ipcMain.handle('aurorion:official-action', async (event, action) => {
     assertOfficialSender(event)
     const appData = app.getPath('appData')
     switch (action) {
+        case 'prepare-independent':
+            if (process.platform !== 'win32') return {ok:false,message:'Modo independente disponível somente no Windows.'}
+            return prepareOnce(event,true)
+        case 'open-diagnostics': {
+            await diagnostics.record(appData,'diagnostics-open')
+            const error = await shell.openPath(diagnostics.file(appData))
+            return {ok:!error,message:error?'Não foi possível abrir o diagnóstico.':'Diagnóstico aberto.'}
+        }
+        case 'logout-direct':
+            if (preparation) return {ok:false,message:'Aguarde o término da preparação.'}
+            await microsoft.logout(appData)
+            return {ok:true,message:'Sessão local removida.'}
+        case 'close-after-game':
+            // UI closes only after its own successful direct launch (explicit setting).
+            if (!preparation) app.quit()
+            return {ok:true}
         case 'copy-ip':
             clipboard.writeText(aurorion.server.address)
             return { ok: true, message: 'IP do servidor copiado.' }
@@ -326,7 +370,7 @@ ipcMain.handle('aurorion:official-action', async (event, action) => {
             return { ok: true, message: 'Versão oficial aberta. Se baixar manualmente, use a pasta de mods do Aurorion.' }
         case 'prepare-launch':
             if (process.platform !== 'win32') return { ok: false, message: 'A preparação automática está disponível somente no Windows.' }
-            return prepareOnce(event)
+            return prepareOnce(event,microsoft.enabled(aurorion))
         case 'download-neoforge':
             await shell.openExternal(officialLauncher.installerUrl(aurorion.server.neoForgeVersion))
             return { ok: true, message: 'Download solicitado no navegador. Execute o instalador com Java 21.' }
@@ -336,6 +380,16 @@ ipcMain.handle('aurorion:official-action', async (event, action) => {
         default:
             throw new Error('Ação desconhecida')
     }
+})
+
+ipcMain.handle('aurorion:performance-get', async event => {
+    assertOfficialSender(event)
+    return {settings:await performance.read(app.getPath('appData')),limits:performance.limits(),directEnabled:microsoft.enabled(aurorion)}
+})
+ipcMain.handle('aurorion:performance-save', async (event,input) => {
+    assertOfficialSender(event)
+    if (preparation) throw new Error('Aguarde a preparação')
+    return performance.save(app.getPath('appData'),input)
 })
 
 function createWindow() {
@@ -471,6 +525,8 @@ if (process.argv.includes('--aurorion-startup-smoke')) {
     const smokeDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'aurorion-smoke-'))
     app.setPath('appData', smokeDir)
 }
+if (!app.requestSingleInstanceLock()) app.quit()
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus() } })
 app.on('ready', createWindow)
 app.on('ready', createMenu)
 

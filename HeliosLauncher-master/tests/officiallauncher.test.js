@@ -46,7 +46,7 @@ test('abertura do launcher usa comando fixo e não promete sucesso em falhas', a
     const execute = async (exe, args) => {
         called++
         assert.equal(exe, 'powershell.exe')
-        assert.ok(args.at(-1).includes("Get-StartApps -Name 'Minecraft Launcher'"))
+        assert.ok(args.at(-1).includes("Get-StartApps | Where-Object"))
     }
     const shell = { openPath: async () => '' }
     assert.equal((await openOfficialLauncher(shell, 'linux', {}, execute)).ok, false)

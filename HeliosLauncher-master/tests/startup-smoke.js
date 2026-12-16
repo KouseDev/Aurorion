@@ -85,6 +85,17 @@ exports.attach = (window, app) => {
             assert.equal(typeof status.gameDirectory, 'string')
             await window.webContents.executeJavaScript("document.getElementById('aurorionSetupClose').click()")
             assert.equal(await window.webContents.executeJavaScript("document.getElementById('aurorionSetupDialog').open"), false)
+            const settings = await window.webContents.executeJavaScript(`(async () => {
+                document.getElementById('aurorionOpenSettings').click()
+                const dialog = document.getElementById('aurorionPerformanceDialog')
+                const until = Date.now()+3000
+                while (!dialog.open && Date.now()<until) await new Promise(r=>setTimeout(r,50))
+                const api = await window.aurorion.getPerformance()
+                return {open:dialog.open,ram:Number(document.getElementById('aurorionRam').value),expected:api.settings.ram,direct:api.directEnabled}
+            })()`)
+            assert.equal(settings.open,true)
+            assert.equal(settings.ram,settings.expected)
+            assert.equal(settings.direct,false)
             clearTimeout(watchdog)
             console.log('Startup smoke test passed: main view, play button, setup dialog and IPC.')
             app.exit(0)
