@@ -284,10 +284,13 @@ function buildLaunchPlan(prepared,session,config) {
         quickPlayPath:path.join(dirs.game,'quickPlay','log.json'), quickPlayMultiplayer:config.server.address,
         library_directory:path.join(dirs.minecraft,'libraries'), classpath_separator:';', classpath:classpath.join(';')
     }
-    const context = {os:'windows',arch:'x64',version:require('node:os').release(),features:{has_quick_plays_support:true,is_quick_play_multiplayer:true}}
+    const size=performance.resolution(settings)
+    if(size){variables.resolution_width=String(size.width);variables.resolution_height=String(size.height)}
+    const context = {os:'windows',arch:'x64',version:require('node:os').release(),features:{has_quick_plays_support:true,is_quick_play_multiplayer:true,has_custom_resolution:!!size}}
     const jvm = [...performance.memoryArgs(settings),...expandArgs(vanilla.arguments.jvm.concat(loader.arguments.jvm),variables,context)]
     if (logConfig) jvm.push(vanilla.logging.client.argument.replace('${path}',logConfig))
     const game = expandArgs(vanilla.arguments.game.concat(loader.arguments.game),{...variables,quickPlayMultiplayer:config.server.address},context)
+    if(size){if(!game.includes('--width'))game.push('--width',String(size.width));if(!game.includes('--height'))game.push('--height',String(size.height))}
     // New clients may declare the quick-play arg conditionally in the manifest.
     if (!game.includes('--quickPlayMultiplayer')) game.push('--quickPlayMultiplayer',config.server.address)
     return { javaExe,cwd:dirs.game,jvm,mainClass:loader.mainClass,game }

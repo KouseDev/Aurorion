@@ -59,6 +59,9 @@ function updateProfile(data, dirs, server, javaExe, now = new Date().toISOString
         gameDir: dirs.game, javaDir: path.join(path.dirname(javaExe), 'javaw.exe'),
         javaArgs: performance.memoryArgs(settings).join(' '),
         icon: previous.icon || 'Grass', created: previous.created || now, lastUsed: now }
+    const resolution=performance.resolution(settings)
+    if(resolution)profile.resolution=resolution
+    else delete profile.resolution
     data.profiles[key] = profile
     // Set only the selected installation, never the selected account.
     data.selectedProfile = key

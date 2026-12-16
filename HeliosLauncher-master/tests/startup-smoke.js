@@ -5,7 +5,7 @@ exports.attach = (window, app) => {
     const watchdog = setTimeout(() => {
         console.error('Startup smoke test timed out')
         app.exit(1)
-    }, 35000)
+    }, 45000)
     const fail = error => {
         clearTimeout(watchdog)
         console.error('Startup smoke test failed:', error)
@@ -108,6 +108,32 @@ exports.attach = (window, app) => {
             assert.equal(settings.preset,'balanced')
             assert.deepEqual(settings.presets,['light','balanced','high','custom'])
             assert.equal(settings.details,true)
+            // Storage and news are on-demand in the same renderer.
+            const extras=await window.webContents.executeJavaScript(`(async()=>{
+                const el=id=>document.getElementById(id)
+                const wait=async pred=>{const until=Date.now()+5000;while(!pred()&&Date.now()<until)await new Promise(r=>setTimeout(r,25));if(!pred())throw new Error('Extras timeout')}
+                el('aurorionResolution').value='1280x720'
+                el('aurorionDisplayMode').value='windowed'
+                el('aurorionCloseOfficial').checked=true
+                el('aurorionPerformanceSave').click()
+                await wait(()=>el('aurorionPerfFeedback').textContent==='Configurações salvas.')
+                const settings=(await window.aurorion.getPerformance()).settings
+                el('aurorionOpenStorage').click()
+                await wait(()=>el('aurorionStorageList').children.length===10)
+                const storageOpen=el('aurorionStorageDialog').open
+                el('aurorionStorageClose').click()
+                const settingsStayed=el('aurorionPerformanceDialog').open
+                el('aurorionPerformanceClose').click()
+                el('aurorionOpenNews').click()
+                await wait(()=>el('aurorionNewsList').children.length===3)
+                el('aurorionHistoryTab').click()
+                const history=el('aurorionHistorySection').textContent.includes('0.4.3')&&!el('aurorionHistorySection').hidden
+                el('aurorionNewsClose').click()
+                el('aurorionOpenSettings').click()
+                await wait(()=>el('aurorionPerformanceDialog').open)
+                return {resolution:settings.resolution,mode:settings.displayMode,close:settings.closeAfterOfficial,storageOpen,settingsStayed,history}
+            })()`)
+            assert.deepEqual(extras,{resolution:'1280x720',mode:'windowed',close:true,storageOpen:true,settingsStayed:true,history:true})
             const customization = await window.webContents.executeJavaScript(`(async () => {
                 const el=id=>document.getElementById(id)
                 const wait=async pred=>{const until=Date.now()+6000;while(!pred()&&Date.now()<until)await new Promise(r=>setTimeout(r,25));if(!pred())throw new Error('Appearance timeout')}
@@ -134,7 +160,21 @@ exports.attach = (window, app) => {
                 el('aurorionBackgroundFile').files=dt.files
                 el('aurorionBackgroundFile').dispatchEvent(new Event('change',{bubbles:true}))
                 await wait(()=>!el('aurorionAppearanceDone').disabled)
+                const first=await window.aurorion.getAppearance()
+                const dt2=new DataTransfer()
+                dt2.items.add(new File([blob],'fixture2.webp',{type:'image/webp'}))
+                el('aurorionBackgroundFile').files=dt2.files
+                el('aurorionBackgroundFile').dispatchEvent(new Event('change',{bubbles:true}))
+                await wait(()=>!el('aurorionAppearanceDone').disabled)
+                if((await window.aurorion.getAppearance()).backgrounds.length!==2)throw new Error('Gallery import failed')
+                el('aurorionGallery').value='1'
+                el('aurorionGallery').dispatchEvent(new Event('change',{bubbles:true}))
+                await wait(()=>!el('aurorionAppearanceDone').disabled)
+                el('aurorionReduceMotion').checked=true
+                el('aurorionReduceMotion').dispatchEvent(new Event('change',{bubbles:true}))
+                await wait(()=>!el('aurorionAppearanceDone').disabled)
                 const state=await window.aurorion.getAppearance()
+                if(state.backgroundUrl!==first.backgroundUrl||!state.reduceMotion||!document.documentElement.hasAttribute('data-reduce-motion'))throw new Error('Gallery or motion not applied')
                 if(!state.backgroundUrl)throw new Error(el('aurorionAppearanceFeedback').textContent)
                 const picture=new Image();picture.src=state.backgroundUrl;await picture.decode()
                 const invalid=new DataTransfer()
@@ -175,9 +215,9 @@ exports.attach = (window, app) => {
                     defaultPanel:!document.documentElement.hasAttribute('data-custom-panel'),
                     defaultShade:!document.documentElement.hasAttribute('data-custom-shade')}
             })()`)
-            assert.deepEqual(restored,{persisted:{background:true,accent:'#0f7fdd',panel:'#336633'},state:{accent:'#a78bfa',panel:'#171127',shade:50,backgroundUrl:null},defaultCover:true,defaultAccent:true,defaultPanel:true,defaultShade:true})
+            assert.deepEqual(restored,{persisted:{background:true,accent:'#0f7fdd',panel:'#336633'},state:{accent:'#a78bfa',panel:'#171127',shade:50,reduceMotion:false,activeBackground:null,backgroundUrl:null,backgrounds:[{id:1,label:'Fundo 1'},{id:2,label:'Fundo 2'}],maxBackgrounds:8},defaultCover:true,defaultAccent:true,defaultPanel:true,defaultShade:true})
             clearTimeout(watchdog)
-            console.log('Startup smoke test passed: main view, play button, setup, image import, theme persistence, reset and IPC.')
+            console.log('Startup smoke test passed: main view, play button, setup, image import, theme persistence, gallery, news, storage, display options, reset and IPC.')
             app.exit(0)
         } catch (error) {
             fail(error)

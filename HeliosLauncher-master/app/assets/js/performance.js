@@ -3,6 +3,8 @@ const path = require('node:path')
 const os = require('node:os')
 const { randomUUID } = require('node:crypto')
 const MiB = 1024 ** 2
+const RESOLUTIONS = Object.freeze({'default':null,'854x480':[854,480],'1280x720':[1280,720],'1600x900':[1600,900],'1920x1080':[1920,1080],'2560x1440':[2560,1440]})
+function resolution(settings){ const size=Object.hasOwn(RESOLUTIONS,settings.resolution)?RESOLUTIONS[settings.resolution]:null;return size?{width:size[0],height:size[1]}:null }
 
 function limits(totalBytes = os.totalmem()) {
     const total = Math.floor(totalBytes / MiB)
@@ -21,7 +23,9 @@ function validate(input = {}, totalBytes) {
     const preset=Object.hasOwn(range.presets,input.preset)?input.preset:'custom'
     const selected=range.presets[preset]
     const ram = selected?selected.ram:Number.isInteger(input.ram) ? Math.max(range.min, Math.min(range.max, Math.floor(input.ram / 512) * 512)) : range.recommended
-    return { preset,ram,lowGraphics:selected?selected.lowGraphics:input.lowGraphics===true,closeAfterLaunch:input.closeAfterLaunch!==false }
+    return { preset,ram,lowGraphics:selected?selected.lowGraphics:input.lowGraphics===true,closeAfterLaunch:input.closeAfterLaunch!==false, closeAfterOfficial:input.closeAfterOfficial===true,
+        resolution:Object.hasOwn(RESOLUTIONS,input.resolution)?input.resolution:'default',
+        displayMode:['default','windowed','fullscreen'].includes(input.displayMode)?input.displayMode:'default' }
 }
 const filePath = appData => path.join(appData, 'Aurorion', 'performance.json')
 async function read(appData) {
@@ -49,8 +53,9 @@ async function graphics(game, settings) {
         balanced:{renderDistance:'8',simulationDistance:'6',graphicsMode:'0',particles:'1',entityDistanceScaling:'0.85',maxFps:'90',clouds:'false'},
         high:{renderDistance:'12',simulationDistance:'8',graphicsMode:'1',particles:'0',entityDistanceScaling:'1.0',maxFps:'120',clouds:'true'}
     }
-    const edits=presets[settings.preset]||(settings.lowGraphics?presets.light:null)
-    if(!edits)return
+    const edits={...(presets[settings.preset]||(settings.lowGraphics?presets.light:null))}
+    if(settings.displayMode==='fullscreen'||settings.displayMode==='windowed')edits.fullscreen=String(settings.displayMode==='fullscreen')
+    if(!Object.keys(edits).length)return
     const file = path.join(game, 'options.txt')
     let existing = ''
     try { existing = await fs.readFile(file, 'utf8') } catch (error) { if (error.code !== 'ENOENT') throw error }
@@ -68,4 +73,4 @@ async function graphics(game, settings) {
     }
     await writeAtomic(file,next)
 }
-module.exports = { limits, validate, read, save, graphics, memoryArgs, writeAtomic }
+module.exports = { resolution, RESOLUTIONS, limits, validate, read, save, graphics, memoryArgs, writeAtomic }

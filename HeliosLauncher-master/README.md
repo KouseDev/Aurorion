@@ -28,7 +28,7 @@ npm ci
 npm run dist:win
 ```
 
-O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.4.2.exe`. A build de prévia não possui assinatura digital; o caminho de assinatura verificada está preparado separadamente. Não há publicação automática nem mecanismo de atualização ativo. Veja [assinatura de código Windows](docs/WINDOWS-SIGNING.md).
+O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.4.3.exe`. A build de prévia não possui assinatura digital; o caminho de assinatura verificada está preparado separadamente. Não há publicação automática nem mecanismo de atualização ativo. Veja [assinatura de código Windows](docs/WINDOWS-SIGNING.md).
 
 ## Como jogar (modo auxiliar automático)
 
@@ -48,6 +48,16 @@ Documentação oficial: [Instalar NeoForge](https://docs.neoforged.net/user/docs
 
 A verificação local lê o manifesto de versão NeoForge e verifica o arquivo AutoModpack, sem ler credenciais. Ela não garante a instalação completa do NeoForge, a seleção do perfil, a ausência de mods conflitantes com nomes alterados ou a compatibilidade com o servidor. A abertura do launcher pelo menu Iniciar depende de ele estar instalado e registrado no Windows. Caso não abra, inicie manualmente. A seleção do perfil no Minecraft Launcher e a entrada no Multiplayer continuam manuais; a criação do perfil é automática.
 
+## Versão 0.4.3 — personalização e praticidade
+
+- **Novidades** reúne o contexto da temporada e atalhos oficiais, com histórico de versões do launcher. O conteúdo local funciona offline; o botão Atualizar notícias busca, somente sob demanda, um JSON de até 16 KB mantido neste repositório. Não é um feed oficial automatizado de eventos, não carrega páginas/HTML ou imagens remotas e usa somente destinos previamente permitidos.
+- O indicador de status mostra Online com o número de jogadores quando o servidor responde ao protocolo de status. Se não houver resposta, mostra Sem resposta (não prova que o servidor esteja offline). A consulta mantém o intervalo anterior de cinco minutos e é suspensa quando a janela está oculta.
+- Em **Configurações → Personalizar**, salve até oito imagens estáticas com tamanho otimizado de até 3 MB cada; apenas uma é usada como fundo. Imagens anteriores são preservadas e migradas automaticamente. Escolha “Fundo padrão” para desativar a imagem sem apagá-la; use Remover selecionado para apagar uma imagem da galeria. Restaurar cores e fundo padrão mantém a galeria. A opção de reduzir movimento respeita também a preferência do sistema.
+- Em **Configurações → Inicialização do Minecraft**, escolha a resolução de janela, modo janela/tela cheia e o fechamento do Aurorion após solicitar abertura do Minecraft Launcher oficial (não confirma que o jogo iniciou). A resolução afeta apenas o perfil Aurorion e poderá ser alterada no próprio Minecraft. No modo direto futuro, a resolução será enviada nos argumentos do jogo. Teste real do comportamento de janela ainda é necessário.
+- **Armazenamento** mede somente pastas privadas de Java, Minecraft independente, mods, jogo e aparência. A medição é sob demanda, limitada em tempo/entradas e não segue links simbólicos/junções nem apaga arquivos. Tamanhos são aproximados e não incluem o Minecraft Launcher compartilhado; resultados parciais são sinalizados.
+
+Nenhuma dependência de execução ou animação contínua foi adicionada. O modo direto e as atualizações automáticas continuam desabilitados. O impacto real na memória deve ser medido no Windows.
+
 ## Versão 0.4.2 — segurança e instalador
 
 A interface continua a mesma, incluindo personalização. O instalador assistido usa o painel cósmico, logo Aurorion, idioma pt-BR e atalhos nativos. O desinstalador não apaga os dados do jogo por padrão.
@@ -58,11 +68,11 @@ As auditorias de dependências de execução e de ferramentas de build são sepa
 
 ## Versão 0.4.1 — personalização
 
-Em **Configurações → Personalizar**, escolha um fundo JPG, PNG ou WebP estático, ajuste o escurecimento e as cores dos botões e painéis. A importação aceita até 12 MB e 16 megapixels, redimensiona para no máximo 1920 × 1080 preservando proporções e gera uma única cópia JPEG local. Não há upload, animações, dependências novas ou tarefas periódicas de aparência. As escolhas são salvas em %APPDATA%/Aurorion/appearance. Os arquivos originais selecionados não são modificados. Restaurar padrão remove apenas as preferências de aparência e a cópia personalizada; o fundo original continua incluído.
+Em **Configurações → Personalizar**, escolha um fundo JPG, PNG ou WebP estático, ajuste o escurecimento e as cores dos botões e painéis. A importação aceita até 12 MB e 16 megapixels, redimensiona para no máximo 1920 × 1080 preservando proporções e gera uma cópia JPEG local por imagem (na versão 0.4.3, até oito fundos salvos). Não há upload, animações, dependências novas ou tarefas periódicas de aparência. As escolhas são salvas em %APPDATA%/Aurorion/appearance. Os arquivos originais selecionados não são modificados. Na 0.4.3, restaurar padrão mantém a galeria e seleciona o fundo original; remova imagens salvas individualmente.
 
 ### Verificação do instalador
 
-O instalador de testes ainda não é assinado digitalmente. Isso pode provocar avisos de reputação do Windows; não conclua que uma detecção de malware é um falso positivo. Mantenha o antivírus ativado. A compilação publica um arquivo de SHA-256 ao lado do EXE; para comparar no PowerShell, execute `Get-FileHash .\Aurorion-Launcher-setup-0.4.2.exe -Algorithm SHA256` e confira o resultado com o arquivo .sha256. O hash verifica a integridade da cópia, não comprova ausência de malware ou identidade do editor.
+O instalador de testes ainda não é assinado digitalmente. Isso pode provocar avisos de reputação do Windows; não conclua que uma detecção de malware é um falso positivo. Mantenha o antivírus ativado. A compilação publica um arquivo de SHA-256 ao lado do EXE; para comparar no PowerShell, execute `Get-FileHash .\Aurorion-Launcher-setup-0.4.3.exe -Algorithm SHA256` e confira o resultado com o arquivo .sha256. O hash verifica a integridade da cópia, não comprova ausência de malware ou identidade do editor.
 
 Se houver bloqueio, consulte o Histórico de proteção em Segurança do Windows, anote o nome da detecção e o arquivo afetado, e solicite uma análise pelo [portal de envio de arquivos da Microsoft](https://www.microsoft.com/en-us/wdsi/filesubmission). Não crie exclusões nem desative a proteção. A assinatura digital e o processo de distribuição confiável continuam pendentes.
 
@@ -76,7 +86,7 @@ Downloads gerenciados pelo Aurorion são escritos em disco, validados por tamanh
 
 **Verificar e reparar** verifica a instalação independente, substitui arquivos oficiais danificados ou ausentes e guarda uma cópia de um JAR AutoModpack da versão esperada se estiver danificado. A operação não remove mundos, mods não gerenciados nem altera a instalação compartilhada do Minecraft Launcher oficial. O AutoModpack ainda é responsável pela sincronização dos mods do servidor. A primeira verificação pode precisar baixar vários GB.
 
-O modo auxiliar permanece como padrão; a RAM é aplicada automaticamente ao perfil Aurorion. A procura do launcher oficial considera o identificador da Microsoft Store e o menu Iniciar; a abertura ainda pode falhar dependendo da instalação. Abra manualmente quando a abertura falhar. Programas Java não relacionados deixam de bloquear a preparação; o Java privado do Aurorion continua protegido contra alterações durante uso. A opção de encerrar o Aurorion após iniciar aplica-se apenas ao motor direto.
+O modo auxiliar permanece como padrão; a RAM é aplicada automaticamente ao perfil Aurorion. A procura do launcher oficial considera o identificador da Microsoft Store e o menu Iniciar; a abertura ainda pode falhar dependendo da instalação. Abra manualmente quando a abertura falhar. Programas Java não relacionados deixam de bloquear a preparação; o Java privado do Aurorion continua protegido contra alterações durante uso. Na 0.4.3, existe uma opção separada para encerrar o Aurorion depois de solicitar a abertura do launcher oficial; fechar após iniciar o jogo é reservado ao motor direto.
 
 Em **Configurações → Verificar e reparar**, teste a instalação independente: não requer a instalação do Minecraft Launcher. Ela usa %APPDATA%/Aurorion/minecraft para manifestos, bibliotecas, Minecraft, NeoForge e recursos oficiais; %APPDATA%/Aurorion/runtime para Java; %APPDATA%/Aurorion/game para mods, opções e servidor. O jogo isolado é compartilhado entre os modos, sem copiar credenciais da instalação oficial. Preparar pela primeira vez consome vários GB adicionais, e o jogo não é lançado até a autenticação estar disponível. O AutoModpack continua responsável pela sincronização real no servidor.
 

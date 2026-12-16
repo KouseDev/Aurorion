@@ -109,6 +109,7 @@
             <div class="bot_wrapper">
                 <div id="content">
                     <div id="server_status_wrapper">
+                        <span id="aurorionServerIndicator" data-state="checking" role="status" aria-live="polite"><span class="aurorion-status-dot" aria-hidden="true"></span><span id="aurorionServerText">Verificando</span></span>
                         <span class="bot_label" id="landingPlayerLabel"><%- lang('landing.serverStatus') %></span>
                         <span id="player_count"><%= aurorion.launchMode === 'official' ? 'Verificando...' : lang('landing.serverStatusPlaceholder') %></span>
                     </div>
@@ -137,6 +138,9 @@
         <div id="center">
             <div class="bot_wrapper">
                 <div id="content">
+                    <% if (aurorion.launchMode === 'official') { %>
+                    <button id="aurorionOpenNews" class="aurorion-setup-secondary" type="button">Novidades</button>
+                    <% } else { %>
                     <button id="newsButton">
                         <!--<img src="assets/images/icons/arrow.svg" id="newsButtonSVG"/>-->
                         <div id="newsButtonAlert" style="display: none;"></div>
@@ -148,6 +152,7 @@
                         </svg>
                         &#10;<span id="newsButtonText"><%- lang('landing.newsButton') %></span>
                     </button>
+                    <% } %>
                 </div>
             </div>
         </div>
@@ -281,7 +286,32 @@
             </div>
         </div>
         <div class="aurorion-perf-section">
+            <h3>Inicialização do Minecraft</h3>
+            <div class="aurorion-fields">
+                <label for="aurorionResolution">Resolução
+                    <select id="aurorionResolution" class="aurorion-select">
+                        <option value="default">Padrão do jogo</option>
+                        <option value="854x480">854 × 480</option>
+                        <option value="1280x720">1280 × 720</option>
+                        <option value="1600x900">1600 × 900</option>
+                        <option value="1920x1080">1920 × 1080</option>
+                        <option value="2560x1440">2560 × 1440</option>
+                    </select>
+                </label>
+                <label for="aurorionDisplayMode">Modo de tela
+                    <select id="aurorionDisplayMode" class="aurorion-select">
+                        <option value="default">Manter configuração do jogo</option>
+                        <option value="windowed">Janela</option>
+                        <option value="fullscreen">Tela cheia</option>
+                    </select>
+                </label>
+            </div>
+            <label id="aurorionCloseOfficialOption" class="aurorion-perf-option"><input id="aurorionCloseOfficial" type="checkbox"> Fechar Aurorion após solicitar a abertura do Minecraft Launcher</label>
+            <p>As opções são aplicadas ao perfil isolado na próxima preparação.</p>
+        </div>
+        <div class="aurorion-perf-section">
             <h3>Arquivos do jogo</h3>
+            <button type="button" id="aurorionOpenStorage" class="aurorion-setup-secondary">Armazenamento</button>
             <button type="button" id="aurorionIndependent" class="aurorion-setup-secondary">Verificar e reparar</button>
             <button type="button" id="aurorionLogout" class="aurorion-inline-button" hidden>Remover login local</button>
             <p>Corrige os arquivos gerenciados sem apagar mundos ou outros mods.</p>
@@ -305,22 +335,65 @@
                 <button type="button" id="aurorionClearBackground" class="aurorion-inline-button">Usar fundo padrão</button>
             </div>
             <input type="file" id="aurorionBackgroundFile" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
-            <p>JPG, PNG ou WebP estático, até 12 MB. Otimização automática.</p>
+            <div class="aurorion-gallery">
+                <label for="aurorionGallery">Fundos salvos</label>
+                <select id="aurorionGallery" class="aurorion-select"><option value="">Fundo padrão</option></select>
+                <button type="button" id="aurorionRemoveBackground" class="aurorion-inline-button" disabled>Remover selecionado</button>
+            </div>
+            <p id="aurorionGalleryHint">Até 8 fundos. JPG, PNG ou WebP estático, até 12 MB por importação; cópias otimizadas.</p>
             <label for="aurorionShade">Escurecimento <output id="aurorionShadeValue" for="aurorionShade">50%</output></label>
             <input type="range" id="aurorionShade" min="0" max="100" step="5" value="50">
         </section>
         <section class="aurorion-appearance-section">
-            <h3>Cores</h3>
+            <h3>Cores e movimento</h3>
+            <label class="aurorion-perf-option"><input id="aurorionReduceMotion" type="checkbox"> Reduzir animações e transições</label>
             <label class="aurorion-color-field" for="aurorionAccent"><span>Botões e detalhes</span><input type="color" id="aurorionAccent" value="#a78bfa"></label>
             <label class="aurorion-color-field" for="aurorionPanel"><span>Painéis (tom escuro)</span><input type="color" id="aurorionPanel" value="#171127"></label>
         </section>
         <p id="aurorionAppearanceFeedback" role="status" aria-live="polite"></p>
         <div class="aurorion-setup-footer">
-            <button type="button" id="aurorionResetAppearance" class="aurorion-inline-button">Restaurar padrão</button>
+            <button type="button" id="aurorionResetAppearance" class="aurorion-inline-button">Restaurar cores e fundo padrão</button>
             <button type="button" id="aurorionAppearanceDone" class="aurorion-primary">Concluir</button>
         </div>
     </dialog>
+    <dialog id="aurorionNewsDialog" class="aurorion-extra-dialog" aria-labelledby="aurorionNewsTitle">
+        <div class="aurorion-setup-head">
+            <h2 id="aurorionNewsTitle">Novidades</h2>
+            <button type="button" class="aurorion-inline-button" id="aurorionNewsClose" aria-label="Fechar">×</button>
+        </div>
+        <div class="aurorion-news-tabs" role="group" aria-label="Seção">
+            <button type="button" class="aurorion-setup-secondary" id="aurorionNewsTab" aria-pressed="true">Aurorion</button>
+            <button type="button" class="aurorion-setup-secondary" id="aurorionHistoryTab" aria-pressed="false">Launcher</button>
+        </div>
+        <section id="aurorionNewsSection">
+            <div id="aurorionNewsList" class="aurorion-news-list"></div>
+            <div class="aurorion-extra-footer">
+                <span id="aurorionNewsFeedback" role="status"></span>
+                <button type="button" id="aurorionNewsRefresh" class="aurorion-inline-button">Atualizar notícias</button>
+            </div>
+        </section>
+        <section id="aurorionHistorySection" hidden>
+            <article class="aurorion-news-card"><h3>0.4.3 · Personalização e praticidade</h3><p>Galeria de fundos, novidades, status, resolução, tela cheia e armazenamento.</p></article>
+            <article class="aurorion-news-card"><h3>0.4.2 · Segurança e instalação</h3><p>Auditorias, reforço de downloads, instalador guiado e verificação SHA-256.</p></article>
+            <article class="aurorion-news-card"><h3>0.4.1 · Aparência</h3><p>Fundo personalizado, cores e escurecimento.</p></article>
+            <article class="aurorion-news-card"><h3>0.4.0 · Desempenho</h3><p>Perfis de RAM, reparação e progresso de downloads.</p></article>
+        </section>
+    </dialog>
+    <dialog id="aurorionStorageDialog" class="aurorion-extra-dialog" aria-labelledby="aurorionStorageTitle">
+        <div class="aurorion-setup-head">
+            <h2 id="aurorionStorageTitle">Armazenamento</h2>
+            <button type="button" class="aurorion-inline-button" id="aurorionStorageClose" aria-label="Voltar">×</button>
+        </div>
+        <p class="aurorion-extra-caption">Arquivos privados do Aurorion. Não inclui a instalação compartilhada do Minecraft Launcher.</p>
+        <strong id="aurorionStorageTotal">—</strong>
+        <dl id="aurorionStorageList" class="aurorion-storage-list"></dl>
+        <div class="aurorion-extra-footer">
+            <span id="aurorionStorageFeedback" role="status"></span>
+            <button type="button" id="aurorionStorageRefresh" class="aurorion-inline-button">Recalcular</button>
+        </div>
+    </dialog>
     <% if (aurorion.launchMode === 'official') { %>
+    <script src="./assets/js/scripts/officialExtras.js"></script>
     <script src="./assets/js/scripts/officialSetup.js"></script>
     <script src="./assets/js/imageInfo.js"></script>
     <script src="./assets/js/scripts/officialAppearance.js"></script>

@@ -106,7 +106,8 @@ function prepareOnce(event, independent = false, repair = false) {
                 if (!result.ok) {await diagnostics.record(appData,'official-needs-initialization');return result}
                 const opened = await officialLauncher.openOfficialLauncher(shell)
                 await diagnostics.record(appData, opened.ok ? 'official-open-requested' : 'official-open-failed')
-                return {ok:true, launcherOpened:opened.ok, message:'Instalação concluída. '+opened.message}
+                closeAfterGameAllowed = opened.ok && settings.closeAfterOfficial
+                return {ok:true, launcherOpened:opened.ok, close:closeAfterGameAllowed, message:'Instalação concluída. '+opened.message}
             } catch (error) {
                 // Do not log raw exceptions, request bodies, tokens or argument arrays.
                 await diagnostics.record(appData,'preparation-failed','stage '+lastStage+' / '+(error.code && /^[A-Z_0-9]+$/.test(error.code) ? error.code : 'ERROR'))
@@ -138,7 +139,7 @@ ipcMain.handle('aurorion:official-action', async (event, action) => {
             await microsoft.logout(appData)
             return {ok:true,message:'Sessão local removida.'}
         case 'close-after-game':
-            // UI closes only after its own successful direct launch (explicit setting).
+            // Close only after an accepted launcher-open request or successful direct launch (explicit setting).
             if (!preparation && closeAfterGameAllowed) { closeAfterGameAllowed = false; app.quit(); return {ok:true} }
             return {ok:false}
         case 'copy-ip':
@@ -205,9 +206,27 @@ ipcMain.handle('aurorion:appearance-background', (event,bytes) =>
     })))
 ipcMain.handle('aurorion:appearance-clear', event =>
     appearanceMutation(event,(a,dir)=>a.clearBackground(dir)))
+ipcMain.handle('aurorion:appearance-select', (event,slot) =>
+    appearanceMutation(event,(a,dir)=>a.selectBackground(dir,slot)))
+ipcMain.handle('aurorion:appearance-remove', (event,slot) =>
+    appearanceMutation(event,(a,dir)=>a.removeBackground(dir,slot)))
 ipcMain.handle('aurorion:appearance-reset', event =>
     appearanceMutation(event,(a,dir)=>a.reset(dir)))
 
+// Optional reads occur only when their dialogs are used.
+let storageRequest,newsRequest
+ipcMain.handle('aurorion:storage', event => {
+    assertOfficialSender(event)
+    if(!storageRequest)storageRequest=require('./app/assets/js/storage').inspectStorage(app.getPath('appData')).finally(()=>{storageRequest=null})
+    return storageRequest
+})
+ipcMain.handle('aurorion:news', (event,refresh) => {
+    assertOfficialSender(event)
+    const news=require('./app/assets/js/news')
+    if(refresh!==true)return news.local()
+    if(!newsRequest)newsRequest=news.refresh().finally(()=>{newsRequest=null})
+    return newsRequest
+})
 function createWindow() {
     win = new BrowserWindow({
         width: 1200,

@@ -5,6 +5,8 @@
     const count = document.getElementById('player_count')
     const label = document.getElementById('landingPlayerLabel')
     const api = window.aurorion
+    const indicator=document.getElementById('aurorionServerIndicator'),serverText=document.getElementById('aurorionServerText')
+    function showStatus(state,text){indicator.dataset.state=state;serverText.textContent=text}
     if (!api || typeof showOfficialSetup !== 'function') {
         notice.textContent = 'Não foi possível inicializar os controles. Feche e reabra o Aurorion.'
         count.textContent = 'Indisponível'
@@ -44,15 +46,18 @@
                 new Promise(resolve => { timer = setTimeout(() => resolve(null), 5000) })
             ])
             if (result && Number.isInteger(result.online) && Number.isInteger(result.max)) {
+                showStatus('online','Online')
                 label.textContent = 'JOGADORES'
                 count.textContent = result.online + '/' + result.max
             } else {
+                showStatus('unreachable','Sem resposta')
                 label.textContent = 'SERVIDOR'
-                count.textContent = 'Sem resposta'
+                count.textContent = '—'
             }
         } catch {
+            showStatus('unreachable','Sem resposta')
             label.textContent = 'SERVIDOR'
-            count.textContent = 'Sem resposta'
+            count.textContent = '—'
         } finally {
             clearTimeout(timer)
             checking=false

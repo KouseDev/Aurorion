@@ -110,6 +110,7 @@ const presetSelector=document.getElementById('aurorionPreset')
 let presets={}
 const lowGraphics = document.getElementById('aurorionLowGraphics')
 const closeAfter = document.getElementById('aurorionCloseAfter')
+const closeOfficial=document.getElementById('aurorionCloseOfficial'),resolution=document.getElementById('aurorionResolution'),displayMode=document.getElementById('aurorionDisplayMode')
 const perfFeedback = document.getElementById('aurorionPerfFeedback')
 const perfSave = document.getElementById('aurorionPerformanceSave')
 const independentButton = document.getElementById('aurorionIndependent')
@@ -129,6 +130,8 @@ document.getElementById('aurorionOpenSettings').addEventListener('click',async (
         ramSlider.min = limits.min; ramSlider.max = limits.max; ramSlider.value = settings.ram
         presets=limits.presets||{};presetSelector.value=settings.preset||'custom'
         lowGraphics.checked = settings.lowGraphics; closeAfter.checked = settings.closeAfterLaunch
+        closeOfficial.checked=settings.closeAfterOfficial;resolution.value=settings.resolution;displayMode.value=settings.displayMode
+        document.getElementById('aurorionCloseOfficialOption').hidden=directEnabled
         document.getElementById('aurorionRamHint').textContent = 'RAM detectada: '+(limits.total/1024).toFixed(1)+' GB. Ponto de partida: '+limits.recommended/1024+' GB. O modpack pode exigir mais.'
         document.getElementById('aurorionCloseAfterOption').hidden = !directEnabled
         independentButton.textContent = 'Verificar e reparar'
@@ -144,7 +147,7 @@ async function savePerformance() {
     perfBusy = true
     perfSave.disabled = independentButton.disabled = true
     try {
-        await window.aurorion.savePerformance({preset:presetSelector.value,ram:Number(ramSlider.value),lowGraphics:lowGraphics.checked,closeAfterLaunch:closeAfter.checked})
+        await window.aurorion.savePerformance({preset:presetSelector.value,ram:Number(ramSlider.value),lowGraphics:lowGraphics.checked,closeAfterLaunch:closeAfter.checked,closeAfterOfficial:closeOfficial.checked,resolution:resolution.value,displayMode:displayMode.value})
         perfFeedback.textContent = 'Configurações salvas.'
         return true
     } catch { perfFeedback.textContent = 'Não foi possível salvar as configurações.';return false }

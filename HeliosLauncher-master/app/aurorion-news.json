@@ -1,0 +1,7 @@
+{
+  "items": [
+    {"id":"oblivion","title":"Temporada 2 · Ato II: Oblivion","text":"A jornada entre mundos continua rumo a Ethereal. Conheça o contexto da temporada no site de Aurorion.","link":"site"},
+    {"id":"events","title":"Eventos de Aurorion","text":"Confira o arquivo de eventos, campanhas e atividades da comunidade no site oficial.","link":"events"},
+    {"id":"community","title":"Comunidade e avisos","text":"Acompanhe anúncios e informações atualizadas diretamente nos canais do servidor.","link":"discord"}
+  ]
+}

@@ -1,6 +1,6 @@
 # Privacy policy / Política de privacidade
 
-**Last updated / Atualização: 2026-12-16 — version 0.4.2 preview**
+**Last updated / Atualização: 2026-12-16 — versions 0.4.2 and 0.4.3 previews**
 
 ## English
 
@@ -14,6 +14,8 @@
 
 **Contact.** Questions about this launcher can be submitted via [GitHub Issues](https://github.com/KouseDev/Aurorion/issues). Do not post private information, credentials or unredacted logs publicly.
 
+**Version 0.4.3 changes.** Up to eight optimized wallpapers and the active selection are saved locally. Display and reduced-motion preferences also stay local. Storage measurement reads file sizes on demand in the private Aurorion directories; its results are not transmitted. The optional manual news refresh requests a small text-only feed from raw.githubusercontent.com; GitHub may receive the requesting IP address and ordinary request metadata. No background news requests or telemetry are added.
+
 ## Português (Brasil)
 
 **Escopo.** Esta política descreve a prévia do Aurorion Launcher mantida neste repositório. O Minecraft Launcher, o jogo, o servidor Aurorion, o AutoModpack e os sites externos têm suas próprias práticas de privacidade.
@@ -25,3 +27,5 @@
 **Contas.** A versão atual não solicita nem armazena credenciais ou tokens de contas Microsoft. O login é realizado pelo Minecraft Launcher oficial. A autenticação direta está desabilitada; sua eventual ativação exigirá autorização das APIs aplicáveis, testes e atualização desta política antes da distribuição.
 
 **Contato.** Utilize as [Issues do GitHub](https://github.com/KouseDev/Aurorion/issues) para dúvidas sobre o launcher, sem enviar dados pessoais, credenciais ou logs não revisados em público.
+
+**Alterações da versão 0.4.3.** Até oito fundos otimizados, a seleção ativa, preferências de tela e movimento são armazenados localmente. A medição de armazenamento lê os tamanhos de arquivos nas pastas privadas do Aurorion, sob demanda, sem enviar resultados. O botão de atualização manual de notícias consulta um pequeno feed textual em raw.githubusercontent.com; o GitHub pode receber o IP e metadados normais da requisição. Não há consultas de notícias em segundo plano nem nova telemetria.

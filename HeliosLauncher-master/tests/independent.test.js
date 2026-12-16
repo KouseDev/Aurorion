@@ -79,6 +79,10 @@ test('launch command rejects unauthenticated sessions and resolves RAM, classpat
     assert.ok(plan.game.includes(config.server.address))
     assert.ok(plan.game.includes(fake.accessToken))
     assert.ok(!plan.jvm.some(arg=>arg.includes(fake.accessToken)))
+    const custom=direct.buildLaunchPlan({...prepared,settings:{ram:4096,resolution:'1600x900'}},fake,config)
+    assert.equal(custom.game[custom.game.indexOf('--width')+1],'1600')
+    assert.equal(custom.game[custom.game.indexOf('--height')+1],'900')
+    assert.equal(plan.game.includes('--width'),false)
     assert.throws(()=>direct.buildLaunchPlan(prepared,{...fake,expiresAt:0},config),/sessão/)
 })
 test('Microsoft gate requires approved configured client ID; PKCE challenge and state',()=>{

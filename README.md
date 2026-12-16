@@ -14,6 +14,10 @@ Launcher comunitário para o servidor Aurorion, com interface em português, pre
 
 The installer is a testing preview, not a stable or digitally signed release. Keep Windows security enabled. Compare the accompanying SHA-256 file with the installer; a matching checksum checks integrity, not the publisher's identity or absence of malware. Do not bypass antivirus detections.
 
+## Development preview / Prévia de desenvolvimento
+
+Version **0.4.3** adds a local news and version-history panel, explicit reachability status, a gallery of up to eight optimized static wallpapers, reduced-motion preferences, display settings and on-demand read-only storage measurement. Windows test builds are available via [GitHub Actions](https://github.com/KouseDev/Aurorion/actions/workflows/build-windows.yml) once CI succeeds. The last published release remains 0.4.2 until a newer preview is reviewed and published.
+
 ## Features / Recursos
 
 - Minecraft 1.21.1, NeoForge 21.1.250, Java 21 and AutoModpack 5.0.0-rc.7.

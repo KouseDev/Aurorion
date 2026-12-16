@@ -7,6 +7,7 @@ const images=require('../app/assets/js/imageInfo')
 const appearance=require('../app/assets/js/appearance')
 const assets=path.join(__dirname,'../app/assets/images')
 const fixture=name=>fs.readFile(path.join(assets,name))
+const emptyGallery={activeBackground:null,backgroundUrl:null,backgrounds:[],maxBackgrounds:8}
 async function temporary(fn){
     const dir=await fs.mkdtemp(path.join(os.tmpdir(),'aurorion-appearance-'))
     try{return await fn(dir)}finally{await fs.rm(dir,{recursive:true,force:true})}
@@ -36,15 +37,15 @@ test('rejects non-images, truncated images, unsupported dimensions and animation
     assert.throws(()=>images.inspect(animated),/estática/)
 })
 test('validated preferences are saved independently of performance and support reset',()=>temporary(async dir=>{
-    assert.deepEqual(await appearance.read(dir),{...appearance.DEFAULTS,backgroundUrl:null})
-    assert.deepEqual(appearance.validate({accent:'red;url()',panel:'#ABCDEF',shade:120}),{accent:appearance.DEFAULTS.accent,panel:'#abcdef',shade:100})
+    assert.deepEqual(await appearance.read(dir),{...appearance.DEFAULTS,...emptyGallery})
+    assert.deepEqual(appearance.validate({accent:'red;url()',panel:'#ABCDEF',shade:120}),{accent:appearance.DEFAULTS.accent,panel:'#abcdef',shade:100,reduceMotion:false})
     await fs.mkdir(path.join(dir,'Aurorion'),{recursive:true})
     const performance=path.join(dir,'Aurorion','performance.json')
     await fs.writeFile(performance,'keep')
-    const settings={accent:'#007faa',panel:'#1f223a',shade:75}
+    const settings={accent:'#007faa',panel:'#1f223a',shade:75,reduceMotion:true}
     await appearance.save(dir,settings)
-    assert.deepEqual(await appearance.read(dir),{...settings,backgroundUrl:null})
-    assert.deepEqual(await appearance.reset(dir),{...appearance.DEFAULTS,backgroundUrl:null})
+    assert.deepEqual(await appearance.read(dir),{...settings,...emptyGallery})
+    assert.deepEqual(await appearance.reset(dir),{...appearance.DEFAULTS,...emptyGallery})
     assert.equal(await fs.readFile(performance,'utf8'),'keep')
 }))
 test('one optimized local JPEG is copied; failed imports preserve the current image',()=>temporary(async dir=>{
@@ -61,5 +62,35 @@ test('one optimized local JPEG is copied; failed imports preserve the current im
     const cleared=await appearance.clearBackground(dir)
     assert.equal(cleared.backgroundUrl,null)
     assert.equal(cleared.accent,'#0033ff')
+    assert.deepEqual(await fs.readFile(target),bytes)
+    await appearance.removeBackground(dir,1)
     await assert.rejects(fs.stat(target),{code:'ENOENT'})
+}))
+
+test('gallery migrates legacy wallpaper, allows switching and deletion, and enforces eight saved files',()=>temporary(async dir=>{
+    const bytes=await fixture('aurorion-cover.jpg')
+    await fs.mkdir(appearance.directory(dir),{recursive:true})
+    await fs.writeFile(appearance.backgroundPath(dir),bytes)
+    await fs.writeFile(path.join(appearance.directory(dir),'preferences.json'),JSON.stringify({accent:'#00aabb',panel:'#171127',shade:65}))
+    const legacy=await appearance.read(dir)
+    assert.equal(legacy.activeBackground,1)
+    assert.equal(legacy.accent,'#00aabb')
+    assert.equal(legacy.reduceMotion,false)
+    for(let i=2;i<=8;i++){
+        const state=await appearance.setBackground(dir,bytes,()=>true)
+        assert.equal(state.activeBackground,i)
+        assert.equal(state.backgrounds.length,i)
+    }
+    await assert.rejects(appearance.setBackground(dir,bytes,()=>true),/Galeria cheia/)
+    await assert.rejects(appearance.selectBackground(dir,'../'),/não encontrado/)
+    await assert.rejects(appearance.removeBackground(dir,-1),/inválido/)
+    assert.equal((await appearance.selectBackground(dir,1)).backgroundUrl,legacy.backgroundUrl)
+    const reset=await appearance.reset(dir)
+    assert.equal(reset.activeBackground,null)
+    assert.equal(reset.backgrounds.length,8)
+    assert.equal((await appearance.selectBackground(dir,4)).activeBackground,4)
+    const removed=await appearance.removeBackground(dir,4)
+    assert.equal(removed.activeBackground,null)
+    assert.equal(removed.backgrounds.length,7)
+    assert.equal((await appearance.setBackground(dir,bytes,()=>true)).activeBackground,4)
 }))
