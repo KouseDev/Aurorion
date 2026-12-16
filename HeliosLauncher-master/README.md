@@ -28,7 +28,7 @@ npm ci
 npm run dist:win
 ```
 
-O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.4.0.exe`. Nesta fase não há assinatura digital, publicação automática nem mecanismo de atualização ativo.
+O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.4.1.exe`. Nesta fase não há assinatura digital, publicação automática nem mecanismo de atualização ativo.
 
 ## Como jogar (modo auxiliar automático)
 
@@ -47,6 +47,16 @@ Versão fixada: [AutoModpack 5.0.0-rc.7 no Modrinth](https://modrinth.com/mod/au
 Documentação oficial: [Instalar NeoForge](https://docs.neoforged.net/user/docs/client/) · [Minecraft Launcher](https://www.minecraft.net/pt-br/download).
 
 A verificação local lê o manifesto de versão NeoForge e verifica o arquivo AutoModpack, sem ler credenciais. Ela não garante a instalação completa do NeoForge, a seleção do perfil, a ausência de mods conflitantes com nomes alterados ou a compatibilidade com o servidor. A abertura do launcher pelo menu Iniciar depende de ele estar instalado e registrado no Windows. Caso não abra, inicie manualmente. A seleção do perfil no Minecraft Launcher e a entrada no Multiplayer continuam manuais; a criação do perfil é automática.
+
+## Versão 0.4.1 — personalização
+
+Em **Configurações → Personalizar**, escolha um fundo JPG, PNG ou WebP estático, ajuste o escurecimento e as cores dos botões e painéis. A importação aceita até 12 MB e 16 megapixels, redimensiona para no máximo 1920 × 1080 preservando proporções e gera uma única cópia JPEG local. Não há upload, animações, dependências novas ou tarefas periódicas de aparência. As escolhas são salvas em %APPDATA%/Aurorion/appearance. Os arquivos originais selecionados não são modificados. Restaurar padrão remove apenas as preferências de aparência e a cópia personalizada; o fundo original continua incluído.
+
+### Verificação do instalador
+
+O instalador de testes ainda não é assinado digitalmente. Isso pode provocar avisos de reputação do Windows; não conclua que uma detecção de malware é um falso positivo. Mantenha o antivírus ativado. A compilação publica um arquivo de SHA-256 ao lado do EXE; para comparar no PowerShell, execute `Get-FileHash .\Aurorion-Launcher-setup-0.4.1.exe -Algorithm SHA256` e confira o resultado com o arquivo .sha256. O hash verifica a integridade da cópia, não comprova ausência de malware ou identidade do editor.
+
+Se houver bloqueio, consulte o Histórico de proteção em Segurança do Windows, anote o nome da detecção e o arquivo afetado, e solicite uma análise pelo [portal de envio de arquivos da Microsoft](https://www.microsoft.com/en-us/wdsi/filesubmission). Não crie exclusões nem desative a proteção. A assinatura digital e o processo de distribuição confiável continuam pendentes.
 
 ## Versão 0.4.0 — downloads, desempenho e reparação
 

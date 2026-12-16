@@ -258,6 +258,10 @@
             <h2 id="aurorionPerformanceTitle">Configurações</h2>
             <button type="button" id="aurorionPerformanceClose" class="aurorion-inline-button" aria-label="Fechar">×</button>
         </div>
+        <div class="aurorion-perf-section aurorion-appearance-entry">
+            <div><h3>Aparência</h3><p>Personalize o fundo e as cores.</p></div>
+            <button type="button" id="aurorionOpenAppearance" class="aurorion-setup-secondary">Personalizar</button>
+        </div>
         <div class="aurorion-perf-section">
             <label for="aurorionPreset">Perfil de desempenho</label>
             <select id="aurorionPreset">
@@ -288,8 +292,38 @@
             <button type="button" id="aurorionPerformanceSave" class="aurorion-primary">Salvar</button>
         </div>
     </dialog>
+    <dialog id="aurorionAppearanceDialog" aria-labelledby="aurorionAppearanceTitle">
+        <div class="aurorion-setup-head">
+            <h2 id="aurorionAppearanceTitle">Aparência</h2>
+            <button type="button" id="aurorionAppearanceClose" class="aurorion-inline-button" aria-label="Fechar">×</button>
+        </div>
+        <section class="aurorion-appearance-section">
+            <h3>Plano de fundo</h3>
+            <p id="aurorionBackgroundState">Imagem padrão</p>
+            <div class="aurorion-appearance-actions">
+                <button type="button" id="aurorionChooseBackground" class="aurorion-primary">Escolher imagem</button>
+                <button type="button" id="aurorionClearBackground" class="aurorion-inline-button">Usar fundo padrão</button>
+            </div>
+            <input type="file" id="aurorionBackgroundFile" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
+            <p>JPG, PNG ou WebP estático, até 12 MB. Otimização automática.</p>
+            <label for="aurorionShade">Escurecimento <output id="aurorionShadeValue" for="aurorionShade">50%</output></label>
+            <input type="range" id="aurorionShade" min="0" max="100" step="5" value="50">
+        </section>
+        <section class="aurorion-appearance-section">
+            <h3>Cores</h3>
+            <label class="aurorion-color-field" for="aurorionAccent"><span>Botões e detalhes</span><input type="color" id="aurorionAccent" value="#a78bfa"></label>
+            <label class="aurorion-color-field" for="aurorionPanel"><span>Painéis (tom escuro)</span><input type="color" id="aurorionPanel" value="#171127"></label>
+        </section>
+        <p id="aurorionAppearanceFeedback" role="status" aria-live="polite"></p>
+        <div class="aurorion-setup-footer">
+            <button type="button" id="aurorionResetAppearance" class="aurorion-inline-button">Restaurar padrão</button>
+            <button type="button" id="aurorionAppearanceDone" class="aurorion-primary">Concluir</button>
+        </div>
+    </dialog>
     <% if (aurorion.launchMode === 'official') { %>
     <script src="./assets/js/scripts/officialSetup.js"></script>
+    <script src="./assets/js/imageInfo.js"></script>
+    <script src="./assets/js/scripts/officialAppearance.js"></script>
     <% } else { %>
     <script src="./assets/js/scripts/landing.js"></script>
     <% } %>

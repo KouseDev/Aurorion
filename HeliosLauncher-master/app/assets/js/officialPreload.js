@@ -1,6 +1,11 @@
 // Official mode has no Helios distribution or account initialization.
 const { contextBridge, ipcRenderer } = require('electron')
 contextBridge.exposeInMainWorld('aurorion', {
+    getAppearance: () => ipcRenderer.invoke('aurorion:appearance-get'),
+    saveAppearance: settings => ipcRenderer.invoke('aurorion:appearance-save',settings),
+    setBackground: bytes => ipcRenderer.invoke('aurorion:appearance-background',bytes),
+    clearBackground: () => ipcRenderer.invoke('aurorion:appearance-clear'),
+    resetAppearance: () => ipcRenderer.invoke('aurorion:appearance-reset'),
     getPerformance: () => ipcRenderer.invoke('aurorion:performance-get'),
     savePerformance: settings => ipcRenderer.invoke('aurorion:performance-save', settings),
     status: () => ipcRenderer.invoke('aurorion:official-status'),

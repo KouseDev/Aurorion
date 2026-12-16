@@ -23,14 +23,28 @@ jobs:
           cache-dependency-path: HeliosLauncher-master/package-lock.json
       - run: npm ci
       - run: npm test
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
       - run: npm run dist:win
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - run: node tests/run-startup-smoke.cjs
+      - name: Record installer SHA-256 and signature status
+        shell: pwsh
+        run: |
+          Get-ChildItem dist -Filter *.exe -File | ForEach-Object {
+            $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)" | Set-Content -LiteralPath ($_.FullName + '.sha256') -Encoding ascii
+            Write-Output "$hash  $($_.Name)"
+            Write-Output "Authenticode status: $((Get-AuthenticodeSignature -LiteralPath $_.FullName).Status)"
+          }
       - uses: actions/upload-artifact@v4
         with:
-          name: Aurorion-Launcher-Windows-v0.4.0
-          path: HeliosLauncher-master/dist/*.exe
+          name: Aurorion-Launcher-Windows-v0.4.1
+          path: |
+            HeliosLauncher-master/dist/*.exe
+            HeliosLauncher-master/dist/*.sha256
           if-no-files-found: error
 
   preparation:

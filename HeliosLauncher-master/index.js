@@ -1,5 +1,5 @@
 // Requirements
-const { app, BrowserWindow, ipcMain, Menu, shell, clipboard, safeStorage } = require('electron')
+const { app, BrowserWindow, ipcMain, Menu, shell, clipboard, safeStorage, nativeImage } = require('electron')
 const updater = () => require('electron-updater').autoUpdater
 const ejse                              = require('ejs-electron')
 const fs                                = require('fs')
@@ -392,6 +392,34 @@ ipcMain.handle('aurorion:performance-save', async (event,input) => {
     if (preparation) throw new Error('Aguarde a preparação')
     return performance.save(app.getPath('appData'),input)
 })
+
+// Fixed local paths only; the renderer cannot ask the main process to read arbitrary files.
+const appearance = () => require('./app/assets/js/appearance')
+let appearanceQueue=Promise.resolve()
+function appearanceMutation(event, action) {
+    assertOfficialSender(event)
+    if (preparation) throw new Error('Aguarde a preparação')
+    const task = appearanceQueue.then(()=>action(appearance(),app.getPath('appData')))
+    appearanceQueue = task.catch(()=>{})
+    return task
+}
+ipcMain.handle('aurorion:appearance-get', async event => {
+    assertOfficialSender(event)
+    await appearanceQueue
+    return appearance().read(app.getPath('appData'))
+})
+ipcMain.handle('aurorion:appearance-save', (event,input) =>
+    appearanceMutation(event,(a,dir)=>a.save(dir,input)))
+ipcMain.handle('aurorion:appearance-background', (event,bytes) =>
+    appearanceMutation(event,(a,dir)=>a.setBackground(dir,bytes,(buffer,info)=>{
+        const image=nativeImage.createFromBuffer(buffer)
+        const size=image.getSize()
+        return !image.isEmpty()&&size.width===info.width&&size.height===info.height
+    })))
+ipcMain.handle('aurorion:appearance-clear', event =>
+    appearanceMutation(event,(a,dir)=>a.clearBackground(dir)))
+ipcMain.handle('aurorion:appearance-reset', event =>
+    appearanceMutation(event,(a,dir)=>a.reset(dir)))
 
 let legacyRemoteInitialized=false
 function createWindow() {

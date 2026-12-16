@@ -5,7 +5,7 @@ exports.attach = (window, app) => {
     const watchdog = setTimeout(() => {
         console.error('Startup smoke test timed out')
         app.exit(1)
-    }, 20000)
+    }, 35000)
     const fail = error => {
         clearTimeout(watchdog)
         console.error('Startup smoke test failed:', error)
@@ -108,8 +108,76 @@ exports.attach = (window, app) => {
             assert.equal(settings.preset,'balanced')
             assert.deepEqual(settings.presets,['light','balanced','high','custom'])
             assert.equal(settings.details,true)
+            const customization = await window.webContents.executeJavaScript(`(async () => {
+                const el=id=>document.getElementById(id)
+                const wait=async pred=>{const until=Date.now()+6000;while(!pred()&&Date.now()<until)await new Promise(r=>setTimeout(r,25));if(!pred())throw new Error('Appearance timeout')}
+                el('aurorionOpenAppearance').click()
+                const dialog=el('aurorionAppearanceDialog')
+                await wait(()=>dialog.open)
+                const select=async(id,value)=>{
+                    const input=el(id);input.value=value
+                    input.dispatchEvent(new Event('input',{bubbles:true}))
+                    input.dispatchEvent(new Event('change',{bubbles:true}))
+                    await wait(()=>!el('aurorionAppearanceDone').disabled)
+                }
+                const original=getComputedStyle(el('launch_button')).backgroundImage
+                await select('aurorionAccent','#0f7fdd')
+                await select('aurorionPanel','#336633')
+                await select('aurorionShade','75')
+                const canvas=document.createElement('canvas')
+                canvas.width=2560;canvas.height=1440
+                const ctx=canvas.getContext('2d')
+                ctx.fillStyle='#164b63';ctx.fillRect(0,0,2560,1440)
+                const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp'))
+                const dt=new DataTransfer()
+                dt.items.add(new File([blob],'fixture.webp',{type:'image/webp'}))
+                el('aurorionBackgroundFile').files=dt.files
+                el('aurorionBackgroundFile').dispatchEvent(new Event('change',{bubbles:true}))
+                await wait(()=>!el('aurorionAppearanceDone').disabled)
+                const state=await window.aurorion.getAppearance()
+                if(!state.backgroundUrl)throw new Error(el('aurorionAppearanceFeedback').textContent)
+                const picture=new Image();picture.src=state.backgroundUrl;await picture.decode()
+                const invalid=new DataTransfer()
+                invalid.items.add(new File(['GIF89a'],'invalid.gif',{type:'image/gif'}))
+                el('aurorionBackgroundFile').files=invalid.files
+                el('aurorionBackgroundFile').dispatchEvent(new Event('change',{bubbles:true}))
+                await wait(()=>!el('aurorionAppearanceDone').disabled)
+                const afterInvalid=await window.aurorion.getAppearance()
+                return {accent:state.accent,panel:state.panel,shade:state.shade,width:picture.naturalWidth,height:picture.naturalHeight,
+                    changed:getComputedStyle(el('launch_button')).backgroundImage!==original,
+                    background:getComputedStyle(document.body).backgroundImage.includes('background.jpg'),
+                    invalidPreserved:afterInvalid.backgroundUrl===state.backgroundUrl,
+                    settingsClosed:!el('aurorionPerformanceDialog').open}
+            })()`)
+            assert.deepEqual(customization,{accent:'#0f7fdd',panel:'#336633',shade:75,width:1920,height:1080,changed:true,background:true,invalidPreserved:true,settingsClosed:true})
+            // Reload the actual packaged renderer to verify local persistence.
+            await new Promise((resolve,reject)=>{
+                window.webContents.once('did-finish-load',resolve)
+                window.webContents.once('did-fail-load',(_,code,description)=>reject(new Error(code+': '+description)))
+                window.webContents.reload()
+            })
+            const restored=await window.webContents.executeJavaScript(`(async()=>{
+                const el=id=>document.getElementById(id)
+                const until=Date.now()+6000
+                while(!getComputedStyle(document.body).backgroundImage.includes('background.jpg')&&Date.now()<until)await new Promise(r=>setTimeout(r,25))
+                const persisted={background:getComputedStyle(document.body).backgroundImage.includes('background.jpg'),
+                    accent:document.documentElement.style.getPropertyValue('--appearance-accent'),
+                    panel:document.documentElement.style.getPropertyValue('--appearance-panel-color')}
+                el('aurorionOpenSettings').click()
+                while(!el('aurorionPerformanceDialog').open&&Date.now()<until)await new Promise(r=>setTimeout(r,25))
+                el('aurorionOpenAppearance').click()
+                while(!el('aurorionAppearanceDialog').open&&Date.now()<until)await new Promise(r=>setTimeout(r,25))
+                el('aurorionResetAppearance').click()
+                while(el('aurorionAppearanceDone').disabled&&Date.now()<until)await new Promise(r=>setTimeout(r,25))
+                const state=await window.aurorion.getAppearance()
+                return {persisted,state,defaultCover:getComputedStyle(document.body).backgroundImage.includes('aurorion-cover.webp'),
+                    defaultAccent:!document.documentElement.hasAttribute('data-custom-accent'),
+                    defaultPanel:!document.documentElement.hasAttribute('data-custom-panel'),
+                    defaultShade:!document.documentElement.hasAttribute('data-custom-shade')}
+            })()`)
+            assert.deepEqual(restored,{persisted:{background:true,accent:'#0f7fdd',panel:'#336633'},state:{accent:'#a78bfa',panel:'#171127',shade:50,backgroundUrl:null},defaultCover:true,defaultAccent:true,defaultPanel:true,defaultShade:true})
             clearTimeout(watchdog)
-            console.log('Startup smoke test passed: main view, play button, setup dialog and IPC.')
+            console.log('Startup smoke test passed: main view, play button, setup, image import, theme persistence, reset and IPC.')
             app.exit(0)
         } catch (error) {
             fail(error)

@@ -149,3 +149,40 @@ body[data-launch-mode="official"] #externalMedia { display:none; }
 #aurorionDownloadDetails { color:#d4bdf4; font-size:12px; font-variant-numeric:tabular-nums; margin:-8px 0 14px; }
 #aurorionDownloadDetails[hidden] { display:none; }
 #aurorionPreset { width:100%; box-sizing:border-box; background:#251a39; color:#f1e8ff; border:1px solid #8870ac; padding:9px 12px; border-radius:6px; margin:7px 0 14px; font:inherit; font-size:14px; }
+
+/* User appearance. Default colors stay untouched; customization is CSS only. */
+.aurorion-appearance-entry { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.aurorion-appearance-entry p { margin:0; }
+#aurorionAppearanceDialog { width:min(430px,calc(100vw - 50px)); max-height:calc(100vh - 55px); margin:auto 30px auto auto; padding:23px; box-sizing:border-box; background:#171127; color:#f9f4ff; border:1px solid #a78bfa70; border-radius:15px; overflow:auto; font-family:'Segoe UI',Arial,sans-serif; }
+#aurorionAppearanceDialog::backdrop { background:#09061448; }
+.aurorion-appearance-section { padding:14px 0; border-top:1px solid #a78bfa35; }
+.aurorion-appearance-section h3 { font-size:15px; margin:0 0 8px; }
+.aurorion-appearance-section p,#aurorionAppearanceFeedback { font-size:12px; line-height:1.5; color:#cbbbde; margin:7px 0 11px; }
+.aurorion-appearance-section label { display:block; font-size:13px; }
+.aurorion-appearance-section input[type=range] { width:100%; margin:9px 0 0; accent-color:#a777f3; }
+.aurorion-appearance-section output { float:right; font-variant-numeric:tabular-nums; }
+.aurorion-appearance-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.aurorion-appearance-actions .aurorion-primary { padding:9px 12px; font-size:12px; }
+.aurorion-appearance-section .aurorion-color-field { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:9px 0; }
+.aurorion-color-field input { width:58px; height:35px; padding:3px; background:#251a39; border:1px solid #8870ac; border-radius:6px; cursor:pointer; }
+#aurorionAppearanceFeedback { min-height:18px; }
+html[data-custom-shade] #main { background:linear-gradient(90deg,rgba(10,7,23,var(--shade-left)),rgba(18,9,38,var(--shade-middle)) 49%,rgba(10,6,24,var(--shade-right)) 80%) !important; }
+html[data-custom-accent] {
+    --appearance-bright: color-mix(in srgb,var(--appearance-accent) 45%,white);
+    --appearance-button-a: color-mix(in srgb,var(--appearance-accent) 35%,black);
+    --appearance-button-b: color-mix(in srgb,var(--appearance-accent) 43%,black);
+    --appearance-border: color-mix(in srgb,var(--appearance-accent) 65%,white);
+}
+html[data-custom-accent] :is(#launch_button,.aurorion-primary) { background:linear-gradient(115deg,var(--appearance-button-a),var(--appearance-button-b)); border-color:var(--appearance-border); color:white; }
+html[data-custom-accent] :is(#launch_button,.aurorion-primary):hover { background:var(--appearance-button-b); }
+html[data-custom-accent] :is(.aurorion-overline,.aurorion-portal-links a span,#aurorionRamValue,#aurorionDownloadDetails,#player_count) { color:var(--appearance-bright); }
+html[data-custom-accent] :is(.aurorion-portal-links a.aurorion-portal-primary,.aurorion-portal-links a:hover,.aurorion-inline-button:hover,.aurorion-setup-secondary:hover) { background:var(--appearance-button-a); border-color:var(--appearance-border); }
+html[data-custom-accent] :is(.aurorion-inline-button,.aurorion-setup-secondary,.aurorion-portal-links a,#aurorionSetupDialog,#aurorionPerformanceDialog,#aurorionAppearanceDialog) { border-color:var(--appearance-border); }
+html[data-custom-accent] :is(input[type=range],input[type=checkbox],progress) { accent-color:var(--appearance-accent) !important; }
+html[data-custom-accent] :is(button,a,input):focus-visible { outline-color:var(--appearance-border) !important; }
+html[data-custom-panel] { --appearance-panel: color-mix(in srgb,var(--appearance-panel-color) 24%,#0d0916); --appearance-surface: color-mix(in srgb,var(--appearance-panel-color) 30%,#150f20); }
+html[data-custom-panel] #frameBar { background:var(--appearance-panel) !important; }
+html[data-custom-panel] #landingContainer > #lower { background:linear-gradient(0deg,var(--appearance-panel) 45%,var(--appearance-surface)); }
+html[data-custom-panel] :is(#aurorionSetupDialog,#aurorionPerformanceDialog,#aurorionAppearanceDialog) { background:var(--appearance-panel); }
+html[data-custom-panel] :is(#aurorionOpenSettings,#aurorionPreset,.aurorion-setup-secondary,.aurorion-color-field input) { background:var(--appearance-surface); }
+html[data-custom-panel] .aurorion-portal-links a:not(.aurorion-portal-primary):not(:hover) { background:var(--appearance-surface); }
