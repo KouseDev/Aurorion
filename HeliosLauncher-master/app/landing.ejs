@@ -153,7 +153,7 @@
         <div id="right">
             <div class="bot_wrapper">
                 <div id="launch_content">
-                    <button id="launch_button" type="button" <%= aurorion.launchMode === 'official' ? 'disabled' : '' %>><%= aurorion.launchMode === 'official' ? 'PREPARAR E JOGAR' : lang('landing.launchButton') %></button>
+                    <button id="launch_button" type="button" <%= aurorion.launchMode === 'official' ? 'disabled' : '' %>><%= aurorion.launchMode === 'official' ? 'JOGAR' : lang('landing.launchButton') %></button>
                     <div class="bot_divider"></div>
                     <button id="server_selection_button" class="bot_label"><%- lang('landing.launchButtonPlaceholder') %></button>
                 </div>
@@ -229,21 +229,27 @@
             </div>
         </div>
     </div>
-    <dialog id="aurorionSetupDialog" aria-labelledby="aurorionSetupTitle" data-neoforge="<%= aurorion.server.neoForgeVersion %>" data-modpack="<%= aurorion.autoModpack.version %>">
+    <dialog id="aurorionSetupDialog" aria-labelledby="aurorionSetupTitle">
         <div class="aurorion-setup-head">
-            <div><span class="aurorion-overline">MINECRAFT <%= aurorion.server.minecraftVersion %></span><h2 id="aurorionSetupTitle">Preparar Aurorion</h2></div>
+            <div><span class="aurorion-overline">AURORION</span><h2 id="aurorionSetupTitle">Preparando sua jornada</h2></div>
             <button id="aurorionSetupClose" type="button" aria-label="Fechar">×</button>
         </div>
-        <div class="aurorion-setup-status"><div class="aurorion-setup-checks"><span id="aurorionSetupStatus" role="status">Verificando NeoForge...</span><span id="aurorionModpackStatus" role="status">Verificando AutoModpack...</span></div><button class="aurorion-inline-button" type="button" data-setup-action="refresh">Verificar novamente</button></div>
-        <ol class="aurorion-setup-steps">
-            <li><div><strong>Instale o Minecraft Launcher</strong><p>Entre nele com uma conta que tenha Minecraft Java Edition. Inicie a versão 1.21.1 uma vez e feche o jogo e o launcher.</p></div><div class="aurorion-setup-buttons"><button class="aurorion-setup-secondary" type="button" data-setup-action="official-launcher">Abrir launcher</button><button class="aurorion-inline-button" type="button" data-setup-action="download-minecraft">Baixar launcher</button></div></li>
-            <li><div><strong>Instale NeoForge <%= aurorion.server.neoForgeVersion %></strong><p>Execute o .jar com Java 21 e escolha a opção de instalação do cliente.</p></div><button class="aurorion-setup-secondary" type="button" data-setup-action="download-neoforge">Baixar instalador</button></li>
-            <li><div><strong>Crie o perfil Aurorion</strong><p>Na aba Instalações do Minecraft Launcher, escolha a versão NeoForge <%= aurorion.server.neoForgeVersion %> e use esta pasta de jogo:</p><code id="aurorionGameDirectory">Verificando...</code></div><button class="aurorion-setup-secondary" type="button" data-setup-action="copy-directory">Copiar pasta</button></li>
-            <li><div><strong>Instale AutoModpack <%= aurorion.autoModpack.version %></strong><p>O Aurorion baixa e verifica somente este mod. Os demais vêm do servidor quando você entrar no Minecraft.</p><div class="aurorion-setup-links"><button class="aurorion-inline-button" type="button" data-setup-action="open-mods">Pasta de mods</button><button class="aurorion-inline-button" type="button" data-setup-action="download-automodpack">Download manual</button></div></div><button class="aurorion-setup-secondary" type="button" data-setup-action="install-automodpack">Instalar AutoModpack</button></li>
+        <p id="aurorionSetupFeedback" role="status" aria-live="polite">Verificando a instalação...</p>
+        <progress id="aurorionSetupProgress" max="100" aria-label="Progresso do download"></progress>
+        <ol class="aurorion-auto-steps" id="aurorionAutoSteps">
+            <li data-step="0"><span class="step-icon">○</span> Minecraft Launcher</li>
+            <li data-step="1"><span class="step-icon">○</span> Java 21</li>
+            <li data-step="2"><span class="step-icon">○</span> Minecraft e NeoForge</li>
+            <li data-step="3"><span class="step-icon">○</span> Diretório do jogo</li>
+            <li data-step="4"><span class="step-icon">○</span> AutoModpack</li>
+            <li data-step="5"><span class="step-icon">○</span> Perfil Aurorion e servidor</li>
         </ol>
-        <div class="aurorion-setup-join"><div><strong>Servidor Aurorion</strong><p>Será adicionado à lista do Multiplayer no perfil Aurorion.</p></div><button class="aurorion-inline-button" type="button" data-setup-action="copy-ip">Copiar endereço (opcional)</button></div>
-        <p class="aurorion-setup-disclaimer">Feche o Minecraft antes de preparar. Depois, escolha o perfil Aurorion no Minecraft Launcher e abra Multiplayer → Aurorion. Aceite a sincronização. Se solicitado, confirme a impressão digital com a administração do servidor. Reinicie o jogo quando o AutoModpack terminar.</p>
-        <div class="aurorion-setup-footer"><p id="aurorionSetupFeedback" role="status" aria-live="polite"></p><button type="button" class="aurorion-primary" data-setup-action="prepare-launch">Instalar mod e abrir launcher</button></div>
+        <p class="aurorion-setup-disclaimer">Mantenha o Minecraft e o Minecraft Launcher fechados durante a preparação. O login continua no Minecraft Launcher oficial. Depois, escolha Aurorion e entre no servidor pelo Multiplayer.</p>
+        <div class="aurorion-setup-footer">
+            <button class="aurorion-inline-button" type="button" data-setup-action="download-minecraft" hidden>Baixar Minecraft Launcher</button>
+            <button class="aurorion-setup-secondary" type="button" data-setup-action="official-launcher" hidden>Abrir Minecraft Launcher</button>
+            <button type="button" class="aurorion-primary" data-setup-action="prepare-launch" hidden>Tentar novamente</button>
+        </div>
     </dialog>
     <% if (aurorion.launchMode === 'official') { %>
     <script src="./assets/js/scripts/officialSetup.js"></script>

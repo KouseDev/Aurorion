@@ -117,3 +117,16 @@ body:not([data-launch-mode="official"]) #aurorionCopyIp { display:none; }
 .aurorion-portal-links a:hover { background:#68499ae6; border-color:#d5c1ff; }
 .aurorion-portal-links a span { color:#c9b4f2; }
 body[data-launch-mode="official"] #externalMedia { display:none; }
+
+/* Automatic preparation */
+#aurorionSetupDialog { width:min(620px,calc(100vw - 52px)); }
+#aurorionSetupFeedback { font-size:14px; color:#e5d6f5; min-height:42px; margin:7px 0 12px; }
+#aurorionSetupProgress { display:block; width:100%; height:8px; accent-color:#ad7ff3; margin:0 0 18px; }
+#aurorionSetupProgress[hidden],#aurorionSetupDialog button[hidden] { display:none !important; }
+.aurorion-auto-steps { padding:0; list-style:none; display:grid; gap:8px; margin:12px 0 20px; }
+.aurorion-auto-steps li { display:flex; align-items:center; gap:10px; font-size:14px; color:#a69bb8; padding:8px 12px; border:1px solid #a78bfa25; border-radius:7px; }
+.aurorion-auto-steps li[data-state="active"] { color:#eee1ff; background:#382454; border-color:#9a77cf; }
+.aurorion-auto-steps li[data-state="done"] { color:#c2edca; }
+.step-icon { width:21px; text-align:center; font-weight:bold; }
+#aurorionSetupClose:disabled { opacity:.4; cursor:wait; }
+#aurorionSetupDialog .aurorion-setup-footer { flex-wrap:wrap; }

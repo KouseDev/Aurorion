@@ -61,6 +61,23 @@ exports.attach = (window, app) => {
                 return { width: picture.naturalWidth, height: picture.naturalHeight, applied: bg.includes('aurorion-cover.webp') }
             })()`)
             assert.deepEqual(image, { width: 797, height: 448, applied: true })
+            // A clean computer should show the first-run official launcher instructions,
+            // never download files or create a profile before the launcher initializes.
+            const firstRun = await window.webContents.executeJavaScript(`(async () => {
+                const dialog = document.getElementById('aurorionSetupDialog')
+                const until = Date.now() + 6000
+                while (dialog.dataset.state === 'working' && Date.now() < until) await new Promise(r => setTimeout(r, 50))
+                return {
+                    state: dialog.dataset.state,
+                    openButton: !dialog.querySelector('[data-setup-action="official-launcher"]').hidden,
+                    retry: !dialog.querySelector('[data-setup-action="prepare-launch"]').hidden,
+                    text: document.getElementById('aurorionSetupFeedback').textContent,
+                }
+            })()`)
+            assert.equal(firstRun.state, 'error')
+            assert.equal(firstRun.openButton, true)
+            assert.equal(firstRun.retry, true)
+            assert.match(firstRun.text, /Não precisa criar o perfil/)
             // Verify the actual IPC bridge and local setup status, without downloading anything.
             const status = await window.webContents.executeJavaScript('window.aurorion.status()')
             assert.equal(status.supported, true)

@@ -14,7 +14,8 @@ const { AZURE_CLIENT_ID, MSFT_OPCODE, MSFT_REPLY_TYPE, MSFT_ERROR, SHELL_OPCODE 
 const LangLoader                        = require('./app/assets/js/langloader')
 const officialLauncher = require('./app/assets/js/officiallauncher')
 const autoModpack = require('./app/assets/js/automodpack')
-const serverList = require('./app/assets/js/serverlist')
+const { prepareGame } = require('./app/assets/js/prepareGame')
+const { PreparationError } = require('./app/assets/js/managedJava')
 const aurorion = require('./app/aurorion-config.json')
 
 // Setup Lang
@@ -282,13 +283,26 @@ ipcMain.handle('aurorion:external-link', async (event, url) => {
     await shell.openExternal(url)
 })
 
-let autoModpackInstall = null
-async function ensureAutoModpack(appData) {
-    if (!autoModpackInstall) {
-        autoModpackInstall = autoModpack.install(officialLauncher.getDirectories(appData).mods, aurorion.autoModpack)
-            .finally(() => { autoModpackInstall = null })
+let preparation = null
+function prepareOnce(event) {
+    if (!preparation) {
+        const report = progress => {
+            if (!event.sender.isDestroyed()) event.sender.send('aurorion:prepare-progress', progress)
+        }
+        preparation = (async () => {
+            try {
+                const result = await prepareGame(app.getPath('appData'), aurorion, report)
+                if (!result.ok) return result
+                const opened = await officialLauncher.openOfficialLauncher(shell)
+                return { ok: true, launcherOpened: opened.ok, message: 'Tudo preparado. ' + opened.message + ' Selecione Aurorion, clique em Jogar e entre no servidor pelo Multiplayer.' }
+            } catch (error) {
+                console.error('Preparação:', error.name)
+                return { ok: false, message: error instanceof PreparationError || error instanceof autoModpack.AutoModpackError
+                    ? error.message : 'Não foi possível preparar o jogo. Verifique a conexão, o espaço em disco e se o Minecraft está fechado.' }
+            }
+        })().finally(() => { preparation = null })
     }
-    return autoModpackInstall
+    return preparation
 }
 
 ipcMain.handle('aurorion:official-action', async (event, action) => {
@@ -310,33 +324,9 @@ ipcMain.handle('aurorion:official-action', async (event, action) => {
         case 'download-automodpack':
             await shell.openExternal(aurorion.autoModpack.releaseUrl)
             return { ok: true, message: 'Versão oficial aberta. Se baixar manualmente, use a pasta de mods do Aurorion.' }
-        case 'install-automodpack':
-        case 'prepare-launch': {
-            if (process.platform !== 'win32') return { ok: false, message: 'A instalação guiada é destinada ao Windows.' }
-            if (action === 'prepare-launch') {
-                const local = await officialLauncher.getStatus(appData, aurorion.server)
-                if (!local.installed) return { ok: false, message: 'Instale NeoForge 21.1.250 e crie o perfil Aurorion antes de continuar.' }
-            }
-            try {
-                const result = await ensureAutoModpack(appData)
-                if (action === 'prepare-launch') {
-                    let serverMessage
-                    try {
-                        await serverList.ensureServer(officialLauncher.getDirectories(appData).game, aurorion.server)
-                        serverMessage = 'Servidor disponível na lista do Multiplayer do perfil Aurorion.'
-                    } catch (error) {
-                        console.error('Lista de servidores:', error.message)
-                        serverMessage = 'Não foi possível atualizar a lista de servidores. Use Copiar endereço (opcional).'
-                    }
-                    const opened = await officialLauncher.openOfficialLauncher(shell)
-                    return { ok: opened.ok, message: serverMessage + ' ' + opened.message }
-                }
-                return { ok: true, message: result.installed ? 'AutoModpack instalado e verificado.' : 'AutoModpack já está instalado e verificado.' }
-            } catch (error) {
-                console.error('AutoModpack:', error.message)
-                return { ok: false, message: error instanceof autoModpack.AutoModpackError ? error.message : 'Não foi possível instalar o AutoModpack. Verifique a pasta de mods e tente novamente.' }
-            }
-        }
+        case 'prepare-launch':
+            if (process.platform !== 'win32') return { ok: false, message: 'A preparação automática está disponível somente no Windows.' }
+            return prepareOnce(event)
         case 'download-neoforge':
             await shell.openExternal(officialLauncher.installerUrl(aurorion.server.neoForgeVersion))
             return { ok: true, message: 'Download solicitado no navegador. Execute o instalador com Java 21.' }
@@ -391,6 +381,7 @@ function createWindow() {
 
     win.resizable = true
 
+    win.on('close', event => { if (preparation) event.preventDefault() })
     win.on('closed', () => {
         win = null
     })
@@ -476,6 +467,10 @@ function getPlatformIcon(filename){
     return path.join(__dirname, 'app', 'assets', 'images', `${filename}.${ext}`)
 }
 
+if (process.argv.includes('--aurorion-startup-smoke')) {
+    const smokeDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'aurorion-smoke-'))
+    app.setPath('appData', smokeDir)
+}
 app.on('ready', createWindow)
 app.on('ready', createMenu)
 

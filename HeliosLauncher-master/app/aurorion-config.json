@@ -33,5 +33,10 @@
   "wikiUrl": "https://aurorionstudios.cloud/wiki",
   "eventsUrl": "https://aurorionstudios.cloud/eventos",
   "officialLinksUrl": "https://aurorionstudios.cloud/links",
-  "season": "Temporada 2 · Ato II: Oblivion"
+  "season": "Temporada 2 · Ato II: Oblivion",
+  "neoForgeInstaller": {
+    "version": "21.1.250",
+    "size": 6972109,
+    "sha256": "0e47a91ba2139a8db4bf7627af081f7b5789b508bb039ee8dea1272b79693d60"
+  }
 }

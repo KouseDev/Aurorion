@@ -29,6 +29,22 @@ jobs:
       - run: node tests/run-startup-smoke.cjs
       - uses: actions/upload-artifact@v4
         with:
-          name: Aurorion-Launcher-Windows-v0.1.3
+          name: Aurorion-Launcher-Windows-v0.2.0
           path: HeliosLauncher-master/dist/*.exe
           if-no-files-found: error
+
+  preparation:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: HeliosLauncher-master
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: HeliosLauncher-master/package-lock.json
+      - run: npm ci
+      - run: node tests/prepare-integration.cjs

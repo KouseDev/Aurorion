@@ -1,71 +1,74 @@
-// Setup panel: Microsoft credentials stay exclusively inside the official launcher.
+// Automatic preparation with no account credentials in the Aurorion renderer.
 const setupDialog = document.getElementById('aurorionSetupDialog')
-const setupVersion = setupDialog.dataset.neoforge
 const setupFeedback = document.getElementById('aurorionSetupFeedback')
-const setupStatus = document.getElementById('aurorionSetupStatus')
-const modpackStatus = document.getElementById('aurorionModpackStatus')
-const modpackVersion = setupDialog.dataset.modpack
-const setupDirectory = document.getElementById('aurorionGameDirectory')
-const setupActions = Array.from(setupDialog.querySelectorAll('[data-setup-action]'))
+const setupProgress = document.getElementById('aurorionSetupProgress')
+const setupClose = document.getElementById('aurorionSetupClose')
+const setupRetry = setupDialog.querySelector('[data-setup-action="prepare-launch"]')
+const setupOpen = setupDialog.querySelector('[data-setup-action="official-launcher"]')
+const setupDownload = setupDialog.querySelector('[data-setup-action="download-minecraft"]')
+const setupSteps = Array.from(setupDialog.querySelectorAll('[data-step]'))
 let setupBusy = false
 
-function setSetupFeedback(message, error = false) {
+function renderProgress({ stage, message, percent }) {
     setupFeedback.textContent = message
-    setupFeedback.dataset.error = error ? 'true' : 'false'
+    setupFeedback.dataset.error = 'false'
+    if (Number.isInteger(percent)) setupProgress.value = Math.max(0, Math.min(100, percent))
+    else setupProgress.removeAttribute('value')
+    for (const [i, row] of setupSteps.entries()) {
+        const state = i < stage ? 'done' : i === stage ? 'active' : 'pending'
+        row.dataset.state = state
+        row.querySelector('.step-icon').textContent = state === 'done' ? '✓' : state === 'active' ? '●' : '○'
+    }
 }
-async function refreshOfficialStatus() {
-    setupStatus.textContent = 'Verificando NeoForge...'
-    modpackStatus.textContent = 'Verificando AutoModpack...'
+window.aurorion.onProgress(renderProgress)
+async function startPreparation() {
+    if (setupBusy) return
+    setupBusy = true
+    setupDialog.dataset.state = 'working'
+    setupClose.disabled = true
+    setupRetry.hidden = setupOpen.hidden = setupDownload.hidden = true
+    setupProgress.hidden = false
+    renderProgress({ stage: 0, message: 'Verificando a instalação...', percent: null })
     try {
-        const status = await window.aurorion.status()
-        setupDirectory.textContent = status.gameDirectory
-        setupStatus.textContent = !status.supported ? 'Verificação disponível no Windows' :
-            status.installed ? `NeoForge ${setupVersion} detectado` : `NeoForge ${setupVersion} ainda não detectado`
-        setupStatus.dataset.ready = status.installed ? 'true' : 'false'
-        const labels = {
-            ready: `AutoModpack ${modpackVersion} verificado`,
-            missing: 'AutoModpack ainda não instalado',
-            invalid: 'AutoModpack existente inválido',
-            conflict: 'Outra versão ou cópia duplicada do AutoModpack'
+        const result = await window.aurorion.action('prepare-launch')
+        setupFeedback.textContent = result.message
+        setupFeedback.dataset.error = result.ok ? 'false' : 'true'
+        setupDialog.dataset.state = result.ok ? 'ready' : 'error'
+        if (result.ok) {
+            setupProgress.value = 100
+            setupOpen.hidden = !!result.launcherOpened
+        } else {
+            setupRetry.hidden = false
+            setupOpen.hidden = !result.needsLauncher
+            setupDownload.hidden = !result.needsLauncher
         }
-        modpackStatus.textContent = !status.supported ? 'AutoModpack: instalação guiada no Windows' : labels[status.autoModpack] || 'Não foi possível verificar AutoModpack'
-        modpackStatus.dataset.ready = status.autoModpack === 'ready' ? 'true' : 'false'
-        const notice = document.getElementById('aurorionLaunchNotice')
-        notice.textContent = status.installed && status.autoModpack === 'ready' ? 'Pronto para preparar o jogo' : 'Prepare o jogo para começar'
     } catch {
-        setupStatus.textContent = 'Não foi possível verificar a instalação'
-        setupStatus.dataset.ready = 'false'
-        modpackStatus.textContent = 'Não foi possível verificar AutoModpack'
-        modpackStatus.dataset.ready = 'false'
+        setupDialog.dataset.state = 'error'
+        setupFeedback.textContent = 'Não foi possível completar a preparação. Tente novamente.'
+        setupFeedback.dataset.error = 'true'
+        setupRetry.hidden = false
+    } finally {
+        setupBusy = false
+        setupClose.disabled = false
+        setupProgress.hidden = true
     }
 }
 async function showOfficialSetup() {
     if (!setupDialog.open) setupDialog.showModal()
-    setSetupFeedback('')
-    await refreshOfficialStatus()
+    await startPreparation()
 }
-document.getElementById('aurorionSetupClose').addEventListener('click', () => setupDialog.close())
-setupActions.forEach(button => button.addEventListener('click', async () => {
-    if (setupBusy) return
-    setupBusy = true
-    setupActions.forEach(item => { item.disabled = true })
-    setSetupFeedback('')
-    try {
-        const action = button.dataset.setupAction
-        if (action === 'refresh') {
-            await refreshOfficialStatus()
-        } else {
-            if (action === 'install-automodpack' || action === 'prepare-launch') {
-                setSetupFeedback('Verificando e baixando AutoModpack, se necessário...')
-            }
-            const result = await window.aurorion.action(action)
-            setSetupFeedback(result.message, !result.ok)
-            if (action === 'install-automodpack' || action === 'prepare-launch') await refreshOfficialStatus()
-        }
-    } catch {
-        setSetupFeedback('Não foi possível completar a ação. Tente novamente.', true)
-    } finally {
-        setupBusy = false
-        setupActions.forEach(item => { item.disabled = false })
-    }
-}))
+setupClose.addEventListener('click', () => { if (!setupBusy) setupDialog.close() })
+setupDialog.addEventListener('cancel', event => { if (setupBusy) event.preventDefault() })
+setupRetry.addEventListener('click', startPreparation)
+for (const button of [setupOpen, setupDownload]) {
+    button.addEventListener('click', async () => {
+        if (setupBusy) return
+        button.disabled = true
+        try {
+            const result = await window.aurorion.action(button.dataset.setupAction)
+            setupFeedback.textContent = result.message + (button === setupOpen ? ' Feche-o antes de tentar novamente.' : '')
+            setupFeedback.dataset.error = result.ok ? 'false' : 'true'
+        } catch { setupFeedback.textContent = 'Não foi possível abrir. Tente novamente.' }
+        finally { button.disabled = false }
+    })
+}
