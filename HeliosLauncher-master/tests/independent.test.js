@@ -109,3 +109,12 @@ test('process check blocks managed java runtime instead of arbitrary Java',async
     const mock = async exe=>({stdout:exe==='tasklist.exe'?'"javaw.exe","123"':javaExe})
     await assert.rejects(assertClosed(mock,dir,true),/Feche o Minecraft do Aurorion/)
 })
+test('performance presets adapt to RAM and preserve legacy manual choices',()=>{
+    const total=8*1024**3
+    assert.equal(performance.validate({preset:'light',ram:16384},total).ram,3072)
+    assert.equal(performance.validate({preset:'light'},total).lowGraphics,true)
+    assert.equal(performance.validate({preset:'balanced'},total).ram,4096)
+    assert.equal(performance.validate({preset:'high'},total).ram,5120)
+    assert.equal(performance.validate({ram:3584,lowGraphics:true},total).preset,'custom')
+    assert.equal(performance.validate({ram:3584,lowGraphics:true},total).ram,3584)
+})

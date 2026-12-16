@@ -28,7 +28,7 @@ npm ci
 npm run dist:win
 ```
 
-O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.3.1.exe`. Nesta fase não há assinatura digital, publicação automática nem mecanismo de atualização ativo.
+O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.4.0.exe`. Nesta fase não há assinatura digital, publicação automática nem mecanismo de atualização ativo.
 
 ## Como jogar (modo auxiliar automático)
 
@@ -48,15 +48,19 @@ Documentação oficial: [Instalar NeoForge](https://docs.neoforged.net/user/docs
 
 A verificação local lê o manifesto de versão NeoForge e verifica o arquivo AutoModpack, sem ler credenciais. Ela não garante a instalação completa do NeoForge, a seleção do perfil, a ausência de mods conflitantes com nomes alterados ou a compatibilidade com o servidor. A abertura do launcher pelo menu Iniciar depende de ele estar instalado e registrado no Windows. Caso não abra, inicie manualmente. A seleção do perfil no Minecraft Launcher e a entrada no Multiplayer continuam manuais; a criação do perfil é automática.
 
-## Versão 0.3.1 — desempenho e motor independente
+## Versão 0.4.0 — downloads, desempenho e reparação
 
-A interface exibe apenas mensagens essenciais de instalação, erros e ações disponíveis; os detalhes técnicos de integração permanecem nesta documentação.
+A interface mantém o visual anterior e exibe apenas as mensagens essenciais de instalação, erros e ações disponíveis.
 
-Abra **Configurações** na tela inicial. A memória é sugerida com base na RAM física e pode ser ajustada em passos de 512 MiB; não representa a memória total que o jogo usará. A opção gráfica leve aplica valores conservadores de renderização, simulação, partículas e FPS somente ao diretório Aurorion (faz backup de opções existentes). Desmarcá-la impede novas alterações, mas não restaura automaticamente as opções antigas. Não altera/remove mods ou desativa proteções de segurança. Teste com o modpack completo antes de declarar um mínimo de RAM.
+Em **Configurações**, escolha Leve, Equilibrado, Alto desempenho ou Personalizado. Os perfis ajustam RAM segundo a memória física e aplicam configurações gráficas ao diretório isolado do Aurorion. O limite de heap Java não é o consumo total do jogo. Configurações anteriores são preservadas no perfil Personalizado. Alterar a RAM manualmente seleciona Personalizado. A opção gráfica leve permite ajustar as opções no perfil personalizado; ao desativá-la, valores anteriores não são restaurados automaticamente. Teste com o modpack completo antes de declarar um mínimo de RAM.
+
+Downloads gerenciados pelo Aurorion são escritos em disco, validados por tamanho e hash e retomados quando o servidor aceita HTTP Range. A tela informa progresso, velocidade e estimativa de tempo quando disponíveis. Ela não estima o total de downloads realizados internamente pelo instalador NeoForge ou pelo AutoModpack. Bibliotecas e recursos válidos são reutilizados, com concorrência limitada para reduzir pressão sobre o computador.
+
+**Verificar e reparar** verifica a instalação independente, substitui arquivos oficiais danificados ou ausentes e guarda uma cópia de um JAR AutoModpack da versão esperada se estiver danificado. A operação não remove mundos, mods não gerenciados nem altera a instalação compartilhada do Minecraft Launcher oficial. O AutoModpack ainda é responsável pela sincronização dos mods do servidor. A primeira verificação pode precisar baixar vários GB.
 
 O modo auxiliar permanece como padrão; a RAM é aplicada automaticamente ao perfil Aurorion. A procura do launcher oficial considera o identificador da Microsoft Store e o menu Iniciar; a abertura ainda pode falhar dependendo da instalação. Abra manualmente quando a abertura falhar. Programas Java não relacionados deixam de bloquear a preparação; o Java privado do Aurorion continua protegido contra alterações durante uso. A opção de encerrar o Aurorion após iniciar aplica-se apenas ao motor direto.
 
-Em **Configurações → Verificar arquivos**, teste a instalação independente: não requer a instalação do Minecraft Launcher. Ela usa %APPDATA%/Aurorion/minecraft para manifestos, bibliotecas, Minecraft, NeoForge e recursos oficiais; %APPDATA%/Aurorion/runtime para Java; %APPDATA%/Aurorion/game para mods, opções e servidor. O jogo isolado é compartilhado entre os modos, sem copiar credenciais da instalação oficial. Preparar pela primeira vez consome vários GB adicionais, e o jogo não é lançado até a autenticação estar disponível. O AutoModpack continua responsável pela sincronização real no servidor.
+Em **Configurações → Verificar e reparar**, teste a instalação independente: não requer a instalação do Minecraft Launcher. Ela usa %APPDATA%/Aurorion/minecraft para manifestos, bibliotecas, Minecraft, NeoForge e recursos oficiais; %APPDATA%/Aurorion/runtime para Java; %APPDATA%/Aurorion/game para mods, opções e servidor. O jogo isolado é compartilhado entre os modos, sem copiar credenciais da instalação oficial. Preparar pela primeira vez consome vários GB adicionais, e o jogo não é lançado até a autenticação estar disponível. O AutoModpack continua responsável pela sincronização real no servidor.
 
 O botão **Diagnóstico** abre %APPDATA%/Aurorion/diagnostics.log com etapas e códigos de erro, sem senhas, tokens, comandos de execução ou respostas de autenticação. Para erros do jogo, consulte game/logs/latest.log e game/crash-reports, revisando informações pessoais antes de compartilhar.
 

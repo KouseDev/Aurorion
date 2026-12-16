@@ -94,14 +94,20 @@ exports.attach = (window, app) => {
                 return {open:dialog.open,ram:Number(document.getElementById('aurorionRam').value),expected:api.settings.ram,direct:api.directEnabled,
                     verify:document.getElementById('aurorionIndependent').textContent.trim(),
                     closeHidden:document.getElementById('aurorionCloseAfterOption').hidden,
-                    disclaimer:!!document.getElementById('aurorionSetupDisclaimer')}
+                    disclaimer:!!document.getElementById('aurorionSetupDisclaimer'),
+                    preset:document.getElementById('aurorionPreset').value,
+                    presets:[...document.getElementById('aurorionPreset').options].map(o=>o.value),
+                    details:!!document.getElementById('aurorionDownloadDetails')}
             })()`)
             assert.equal(settings.open,true)
             assert.equal(settings.ram,settings.expected)
             assert.equal(settings.direct,false)
-            assert.equal(settings.verify,'Verificar arquivos')
+            assert.equal(settings.verify,'Verificar e reparar')
             assert.equal(settings.closeHidden,true)
             assert.equal(settings.disclaimer,false)
+            assert.equal(settings.preset,'balanced')
+            assert.deepEqual(settings.presets,['light','balanced','high','custom'])
+            assert.equal(settings.details,true)
             clearTimeout(watchdog)
             console.log('Startup smoke test passed: main view, play button, setup dialog and IPC.')
             app.exit(0)

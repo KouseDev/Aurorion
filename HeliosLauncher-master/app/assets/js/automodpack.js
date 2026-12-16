@@ -1,6 +1,7 @@
 const fs = require('node:fs/promises')
 const path = require('node:path')
-const { createHash } = require('node:crypto')
+const { randomUUID } = require('node:crypto')
+const manager = require('./downloadManager')
 
 class AutoModpackError extends Error {}
 
@@ -21,10 +22,6 @@ function validateSpec(spec) {
     }
 }
 
-function hash(buffer) {
-    return createHash('sha256').update(buffer).digest('hex')
-}
-
 async function status(modsDir, spec) {
     validateSpec(spec)
     let entries
@@ -41,7 +38,7 @@ async function status(modsDir, spec) {
     const file = path.join(modsDir, matches[0])
     const info = await fs.lstat(file)
     if (!info.isFile() || info.size !== spec.size) return 'invalid'
-    return hash(await fs.readFile(file)) === spec.sha256 ? 'ready' : 'invalid'
+    return await manager.hashFile(file) === spec.sha256 ? 'ready' : 'invalid'
 }
 
 function assertInstallable(state) {
@@ -53,64 +50,67 @@ function assertInstallable(state) {
     }
 }
 
-async function downloadVerified(spec, fetchFile) {
-    let response
-    try {
-        response = await fetchFile(spec.downloadUrl, { redirect: 'error', signal: AbortSignal.timeout(60000) })
-    } catch {
-        throw new AutoModpackError('Não foi possível baixar o AutoModpack. Verifique sua conexão ou use o download manual.')
-    }
-    if (!response.ok || !response.body) {
-        throw new AutoModpackError('O download oficial do AutoModpack está indisponível. Tente novamente.')
-    }
-    const chunks = []
-    let total = 0
-    try {
-        for await (const chunk of response.body) {
-            total += chunk.length
-            if (total > spec.size) throw new AutoModpackError('O download excedeu o tamanho esperado. Nenhum arquivo foi instalado.')
-            chunks.push(Buffer.from(chunk))
-        }
-    } catch (error) {
-        if (error instanceof AutoModpackError) throw error
-        throw new AutoModpackError('O download foi interrompido. Tente novamente.')
-    }
-    const file = Buffer.concat(chunks, total)
-    if (file.length !== spec.size || hash(file) !== spec.sha256) {
-        throw new AutoModpackError('O download não passou na verificação SHA-256. Nenhum arquivo foi instalado.')
-    }
-    return file
-}
-
-async function install(modsDir, spec, fetchFile = globalThis.fetch) {
-    const before = await status(modsDir, spec)
-    if (before === 'ready') return { installed: false }
-    assertInstallable(before)
-    const verified = await downloadVerified(spec, fetchFile)
-    await fs.mkdir(modsDir, { recursive: true })
-    // Use a temporary file and a hard link in the same directory: no partial JAR
-    // becomes visible under the final name, and an existing file is never overwritten.
-    const temp = await fs.mkdtemp(path.join(modsDir, '.aurorion-install-'))
-    try {
-        const staging = path.join(temp, spec.fileName)
-        await fs.writeFile(staging, verified, { flag: 'wx' })
-        const current = await status(modsDir, spec)
-        if (current === 'ready') return { installed: false }
-        assertInstallable(current)
-        try {
-            await fs.link(staging, path.join(modsDir, spec.fileName))
-        } catch (error) {
-            if (error.code === 'EEXIST') {
-                const next = await status(modsDir, spec)
-                if (next === 'ready') return { installed: false }
-                assertInstallable(next)
-            }
-            throw new AutoModpackError('Não foi possível salvar o AutoModpack com segurança. Verifique a pasta de mods ou use o download manual.')
-        }
-        return { installed: true }
-    } finally {
-        await fs.rm(temp, { recursive: true, force: true })
+async function downloadVerified(file,spec,fetchFile,report) {
+    const meter=manager.meter(spec.size,stats=>report(stats.percent,stats))
+    try{
+        await manager.transferFile(file,{url:spec.downloadUrl,size:spec.size,sha256:spec.sha256},{
+            fetchFile,allowed:url=>url.toString()===spec.downloadUrl,
+            report:(loaded,delta,force)=>meter(file,loaded,delta,force),timeout:60000})
+    }catch(error){
+        if(!(error instanceof manager.DownloadError))throw error
+        let message=error.message
+        if(/integridade|incompleto/i.test(message))message='O download não passou na verificação SHA-256. Tente novamente.'
+        if(/interrompido/i.test(message))message='Não foi possível baixar o AutoModpack. Tente novamente.'
+        throw new AutoModpackError(message)
     }
 }
-
-module.exports = { AutoModpackError, status, install, validateSpec }
+const active=new Map()
+async function runInstall(modsDir,spec,fetchFile,options,allowRepair) {
+    if(active.has(modsDir)){await active.get(modsDir);return runInstall(modsDir,spec,fetchFile,options,allowRepair)}
+    const task=installInternal(modsDir,spec,fetchFile,options,allowRepair)
+    active.set(modsDir,task)
+    try{return await task}
+    finally {if(active.get(modsDir)===task)active.delete(modsDir)}
+}
+async function installInternal(modsDir,spec,fetchFile,{report=()=>{}}={},allowRepair) {
+    const before=await status(modsDir,spec)
+    if(before==='ready')return {installed:false}
+    if(!(allowRepair&&before==='invalid'))assertInstallable(before)
+    // Download and verify before moving a corrupt file; never replace a different
+    // AutoModpack version or any other mod. The cache is outside the mods folder.
+    const cache=path.join(path.dirname(modsDir),'.aurorion-downloads',spec.sha256+'.jar')
+    await downloadVerified(cache,spec,fetchFile,report)
+    await fs.mkdir(modsDir,{recursive:true})
+    const current=await status(modsDir,spec)
+    if(current==='ready'){await fs.rm(cache,{force:true});return {installed:false}}
+    let backup,original
+    if(allowRepair&&current==='invalid'){
+        const matching=(await fs.readdir(modsDir)).find(name=>name.toLowerCase()===spec.fileName.toLowerCase())
+        original=path.join(modsDir,matching||spec.fileName)
+        const info=await fs.lstat(original)
+        if(!info.isFile())throw new AutoModpackError('O arquivo do AutoModpack não é um arquivo regular. Confira sua pasta de mods.')
+        const folder=path.join(path.dirname(modsDir),'repair-backups','automodpack-'+randomUUID())
+        await fs.mkdir(folder,{recursive:true})
+        backup=path.join(folder,path.basename(original))
+        await fs.rename(original,backup)
+    }else assertInstallable(current)
+    try{
+        // Same-volume hard link ensures an existing file is never overwritten.
+        await fs.link(cache,path.join(modsDir,spec.fileName))
+    }catch(error){
+        if(backup){
+            try{await fs.link(backup,original);await fs.rm(backup,{force:true})}catch{} // preserve backup if restore fails
+        }
+        if(error.code==='EEXIST'&&await status(modsDir,spec)==='ready')return {installed:false}
+        throw new AutoModpackError('Não foi possível salvar o AutoModpack com segurança. Verifique a pasta de mods.')
+    }
+    await fs.rm(cache,{force:true}).catch(()=>{})
+    return {installed:true,...(backup?{backup}:{})}
+}
+async function install(modsDir,spec,fetchFile=globalThis.fetch,options={}) {
+    return runInstall(modsDir,spec,fetchFile,options,false)
+}
+async function repair(modsDir,spec,fetchFile=globalThis.fetch,options={}) {
+    return runInstall(modsDir,spec,fetchFile,options,true)
+}
+module.exports={AutoModpackError,status,install,repair,validateSpec}

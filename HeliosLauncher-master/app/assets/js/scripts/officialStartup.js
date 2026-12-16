@@ -31,7 +31,12 @@
     notice.textContent = 'Entre no mundo de Aurorion'
     document.body.dataset.startup = 'ready'
 
+    let lastStatusCheck=0
+    let checking=false
     async function refreshStatus() {
+        if(document.visibilityState==='hidden'||checking)return
+        checking=true
+        lastStatusCheck=Date.now()
         let timer
         try {
             const result = await Promise.race([
@@ -50,9 +55,11 @@
             count.textContent = 'Sem resposta'
         } finally {
             clearTimeout(timer)
+            checking=false
         }
     }
     // Network status is optional, and cannot block interaction.
     refreshStatus()
     setInterval(refreshStatus, 300000)
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastStatusCheck>=300000)refreshStatus()})
 })()

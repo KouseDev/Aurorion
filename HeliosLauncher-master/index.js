@@ -1,14 +1,10 @@
-const remoteMain = require('@electron/remote/main')
-remoteMain.initialize()
-
 // Requirements
 const { app, BrowserWindow, ipcMain, Menu, shell, clipboard, safeStorage } = require('electron')
-const autoUpdater                       = require('electron-updater').autoUpdater
+const updater = () => require('electron-updater').autoUpdater
 const ejse                              = require('ejs-electron')
 const fs                                = require('fs')
 const isDev                             = require('./app/assets/js/isdev')
 const path                              = require('path')
-const semver                            = require('semver')
 const { pathToFileURL }                 = require('url')
 const { AZURE_CLIENT_ID, MSFT_OPCODE, MSFT_REPLY_TYPE, MSFT_ERROR, SHELL_OPCODE } = require('./app/assets/js/ipcconstants')
 const LangLoader                        = require('./app/assets/js/langloader')
@@ -19,7 +15,6 @@ const { PreparationError } = require('./app/assets/js/managedJava')
 const aurorion = require('./app/aurorion-config.json')
 const performance = require('./app/assets/js/performance')
 const diagnostics = require('./app/assets/js/diagnostics')
-const directGame = require('./app/assets/js/directGame')
 const microsoft = require('./app/assets/js/microsoftLogin')
 
 // Setup Lang
@@ -27,6 +22,7 @@ LangLoader.setupLanguage()
 
 // Setup auto updater.
 function initAutoUpdater(event, data) {
+    const autoUpdater=updater()
 
     if(data){
         autoUpdater.allowPrerelease = true
@@ -63,6 +59,7 @@ function initAutoUpdater(event, data) {
 ipcMain.on('autoUpdateAction', (event, arg, data) => {
     // Updates automáticas serão configuradas em uma fase posterior.
     if (!require('./app/aurorion-config.json').autoUpdatesEnabled) return
+    const autoUpdater=updater()
     switch(arg){
         case 'initAutoUpdater':
             console.log('Initializing auto updater.')
@@ -77,7 +74,7 @@ ipcMain.on('autoUpdateAction', (event, arg, data) => {
             break
         case 'allowPrereleaseChange':
             if(!data){
-                const preRelComp = semver.prerelease(app.getVersion())
+                const preRelComp = require('semver').prerelease(app.getVersion())
                 if(preRelComp != null && preRelComp.length > 0){
                     autoUpdater.allowPrerelease = true
                 } else {
@@ -289,7 +286,7 @@ ipcMain.handle('aurorion:external-link', async (event, url) => {
 })
 
 let preparation = null
-function prepareOnce(event, independent = false) {
+function prepareOnce(event, independent = false, repair = false) {
     if (!preparation) {
         const appData = app.getPath('appData')
         let lastStage = -1
@@ -302,13 +299,14 @@ function prepareOnce(event, independent = false) {
         }
         preparation = (async () => {
             try {
-                await diagnostics.record(appData, independent ? 'independent-start' : 'official-start')
+                await diagnostics.record(appData, repair ? 'repair-start' : independent ? 'independent-start' : 'official-start')
                 const settings = await performance.read(appData)
                 if (independent) {
-                    const prepared = await directGame.prepareIndependent(appData, aurorion, report, {settings})
-                    if (!microsoft.enabled(aurorion)) {
-                        await diagnostics.record(appData, 'independent-prepared')
-                        return {ok:true, independent:true, message:'Arquivos verificados com sucesso.'}
+                    const directGame=require('./app/assets/js/directGame')
+                    const prepared = await directGame.prepareIndependent(appData, aurorion, report, {settings,repair})
+                    if (repair || !microsoft.enabled(aurorion)) {
+                        await diagnostics.record(appData, repair?'repair-complete':'independent-prepared')
+                        return {ok:true, independent:true, message:repair?'Verificação e reparação concluídas.':'Arquivos verificados com sucesso.'}
                     }
                     report({stage:6,message:'Autenticando sua conta Microsoft pelo navegador...',percent:null})
                     const session = await microsoft.login(aurorion, appData, safeStorage, url => shell.openExternal(url))
@@ -337,6 +335,9 @@ ipcMain.handle('aurorion:official-action', async (event, action) => {
     assertOfficialSender(event)
     const appData = app.getPath('appData')
     switch (action) {
+        case 'repair-game':
+            if (process.platform !== 'win32') return {ok:false,message:'A reparação está disponível no Windows.'}
+            return prepareOnce(event,true,true)
         case 'prepare-independent':
             if (process.platform !== 'win32') return {ok:false,message:'A verificação de arquivos está disponível no Windows.'}
             return prepareOnce(event,true)
@@ -392,6 +393,7 @@ ipcMain.handle('aurorion:performance-save', async (event,input) => {
     return performance.save(app.getPath('appData'),input)
 })
 
+let legacyRemoteInitialized=false
 function createWindow() {
     const officialMode = aurorion.launchMode === 'official'
 
@@ -410,7 +412,12 @@ function createWindow() {
         },
         backgroundColor: '#171614'
     })
-    if (!officialMode) remoteMain.enable(win.webContents)
+    if (!officialMode) {
+        const remoteMain=require('@electron/remote/main')
+        // Initialize only for the legacy UI, never for the lightweight mode.
+        if(!legacyRemoteInitialized){remoteMain.initialize();legacyRemoteInitialized=true}
+        remoteMain.enable(win.webContents)
+    }
 
     const data = {
         bkid: 0,

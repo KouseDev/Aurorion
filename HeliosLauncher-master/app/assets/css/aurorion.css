@@ -83,7 +83,7 @@ body[data-launch-mode="official"] #user_text { max-width:145px; white-space:norm
 .aurorion-inline-button { border:1px solid #a38bd0; border-radius:5px; background:transparent; padding:6px 10px; color:#e6d8ff; font-size:11px; cursor:pointer; }
 .aurorion-inline-button:hover,.aurorion-setup-secondary:hover { background:#39275b; }
 #aurorionSetupDialog { width:min(750px,calc(100vw - 52px)); max-height:calc(100vh - 65px); padding:25px 28px; box-sizing:border-box; background:#171127; color:#f9f4ff; border:1px solid #a78bfa70; border-radius:15px; box-shadow:0 28px 100px #05020bbd; overflow:auto; font-family:'Segoe UI',Arial,sans-serif; }
-#aurorionSetupDialog::backdrop { background:#090614b8; backdrop-filter:blur(5px); }
+#aurorionSetupDialog::backdrop { background:#090614d0; }
 .aurorion-setup-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
 .aurorion-setup-head h2 { margin:6px 0 14px; font-family:Georgia,serif; font-size:29px; font-weight:normal; }
 #aurorionSetupClose { border:1px solid #71618e; border-radius:7px; font-size:23px; line-height:1; width:34px; height:34px; background:transparent; color:#d8c4ff; cursor:pointer; }
@@ -144,3 +144,8 @@ body[data-launch-mode="official"] #externalMedia { display:none; }
 .aurorion-perf-option { margin-top:12px; }
 .aurorion-perf-option input { accent-color:#a777f3; margin-right:7px; }
 #aurorionPerformanceDialog .aurorion-setup-secondary { max-width:none; }
+
+/* Lightweight download information and performance preset control. */
+#aurorionDownloadDetails { color:#d4bdf4; font-size:12px; font-variant-numeric:tabular-nums; margin:-8px 0 14px; }
+#aurorionDownloadDetails[hidden] { display:none; }
+#aurorionPreset { width:100%; box-sizing:border-box; background:#251a39; color:#f1e8ff; border:1px solid #8870ac; padding:9px 12px; border-radius:6px; margin:7px 0 14px; font:inherit; font-size:14px; }

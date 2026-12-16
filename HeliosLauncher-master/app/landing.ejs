@@ -237,6 +237,7 @@
         </div>
         <p id="aurorionSetupFeedback" role="status" aria-live="polite">Verificando a instalação...</p>
         <progress id="aurorionSetupProgress" max="100" aria-label="Progresso do download"></progress>
+        <p id="aurorionDownloadDetails" hidden aria-live="polite"></p>
         <ol class="aurorion-auto-steps" id="aurorionAutoSteps">
             <li data-step="0"><span class="step-icon">○</span> Minecraft Launcher</li>
             <li data-step="1"><span class="step-icon">○</span> Java 21</li>
@@ -258,6 +259,13 @@
             <button type="button" id="aurorionPerformanceClose" class="aurorion-inline-button" aria-label="Fechar">×</button>
         </div>
         <div class="aurorion-perf-section">
+            <label for="aurorionPreset">Perfil de desempenho</label>
+            <select id="aurorionPreset">
+                <option value="light">Leve</option>
+                <option value="balanced">Equilibrado</option>
+                <option value="high">Alto desempenho</option>
+                <option value="custom">Personalizado</option>
+            </select>
             <label for="aurorionRam">Memória dedicada ao Minecraft</label>
             <strong id="aurorionRamValue">—</strong>
             <input id="aurorionRam" type="range" min="1024" max="8192" step="512" />
@@ -270,9 +278,9 @@
         </div>
         <div class="aurorion-perf-section">
             <h3>Arquivos do jogo</h3>
-            <button type="button" id="aurorionIndependent" class="aurorion-setup-secondary">Verificar arquivos</button>
+            <button type="button" id="aurorionIndependent" class="aurorion-setup-secondary">Verificar e reparar</button>
             <button type="button" id="aurorionLogout" class="aurorion-inline-button" hidden>Remover login local</button>
-            <p>A primeira instalação pode ocupar vários GB.</p>
+            <p>Corrige os arquivos gerenciados sem apagar mundos ou outros mods.</p>
         </div>
         <p id="aurorionPerfFeedback" role="status" aria-live="polite"></p>
         <div class="aurorion-setup-footer">

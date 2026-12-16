@@ -3,11 +3,11 @@
 const fs = require('node:fs/promises')
 const path = require('node:path')
 const { createHash, randomUUID } = require('node:crypto')
-const { createReadStream } = require('node:fs')
+const downloadsManager = require('./downloadManager')
 const { spawn } = require('node:child_process')
 const { PreparationError, ensureJava } = require('./managedJava')
 const { ensureNeoForge, assertClosed } = require('./prepareGame')
-const { install } = require('./automodpack')
+const { install, repair:repairModpack } = require('./automodpack')
 const { ensureServer } = require('./serverlist')
 const performance = require('./performance')
 const fail = message => new PreparationError(message)
@@ -28,47 +28,46 @@ function source(url) {
     if (!origins.has(parsed.origin) || parsed.username || parsed.password) throw fail('Origem não permitida no manifesto.')
     return parsed.toString()
 }
-async function verified(file, descriptor) {
-    if (!sha1.test(descriptor.sha1) || !Number.isSafeInteger(descriptor.size) || descriptor.size < 0 || descriptor.size > 128 * 1024 ** 2) throw fail('Metadados de arquivo inválidos.')
-    try {
-        const stat = await fs.lstat(file)
-        if (!stat.isFile() || stat.size !== descriptor.size) return false
-        const hash = createHash('sha1')
-        for await (const chunk of createReadStream(file)) hash.update(chunk)
-        return hash.digest('hex') === descriptor.sha1
-    } catch (error) { if (error.code !== 'ENOENT') throw error; return false }
+async function verified(file,spec) {
+    if (!sha1.test(spec.sha1) || !Number.isSafeInteger(spec.size) || spec.size<0 || spec.size>128*1024**2) throw fail('Metadados de arquivo inválidos.')
+    return downloadsManager.verified(file,spec)
 }
-async function download(file, descriptor, fetchFile = fetch) {
-    if (await verified(file,descriptor)) return file
-    const response = await fetchFile(source(descriptor.url),{ redirect:'error',signal:AbortSignal.timeout(120000) })
-    if (!response.ok || !response.body) throw fail('Falha ao baixar arquivo oficial do Minecraft.')
-    const hash = createHash('sha1')
-    let count = 0
-    await fs.mkdir(path.dirname(file),{recursive:true})
-    const temp = file+'.'+randomUUID()+'.tmp'
-    let handle
+async function download(file,descriptor,fetchFile=fetch,options={}) {
     try {
-        handle = await fs.open(temp,'wx')
-        for await (const chunk of response.body) {
-            count += chunk.length
-            if (count > descriptor.size) throw fail('Arquivo recebido maior que o manifesto.')
-            hash.update(chunk)
-            await handle.writeFile(chunk)
-        }
-        await handle.close(); handle = null
-        if (count !== descriptor.size || hash.digest('hex') !== descriptor.sha1) throw fail('Arquivo Minecraft não passou na verificação de integridade.')
-        await fs.rename(temp,file)
-    } finally { if (handle) await handle.close(); await fs.rm(temp,{force:true}) }
-    return file
+        await downloadsManager.transferFile(file,descriptor,{fetchFile,allowed:url=>origins.has(url.origin),...options})
+        return file
+    } catch(error) {
+        if(error instanceof downloadsManager.DownloadError)throw fail(error.message)
+        throw error
+    }
+}
+async function downloadSingle(file,descriptor,fetchFile,report) {
+    const meter=downloadsManager.meter(descriptor.size,report)
+    return download(file,descriptor,fetchFile,{report:(loaded,delta,force)=>meter(file,loaded,delta,force)})
+}
+async function downloadBatch(entries,fetchFile,report,concurrency=4) {
+    const missing=[]
+    let checked=0,lastCheck=0
+    await pool(entries,async ([file,spec])=>{
+        if(!await verified(file,spec))missing.push([file,spec])
+        checked++
+        if(Date.now()-lastCheck>=350||checked===entries.length){lastCheck=Date.now();report(Math.floor(checked*100/entries.length),null)}
+    },()=>{},concurrency)
+    if(!missing.length)return {checked:entries.length,repaired:0}
+    const total=missing.reduce((sum,[,spec])=>sum+spec.size,0)
+    const update=downloadsManager.meter(total,stats=>report(stats.percent,stats))
+    await pool(missing,([file,spec])=>download(file,spec,fetchFile,{skipVerified:true,report:(loaded,delta)=>update(file,loaded,delta)}),()=>{},concurrency)
+    update(missing[0][0],missing[0][1].size,0,true)
+    return {checked:entries.length,repaired:missing.length}
 }
 async function jsonResponse(url,fetchFile) {
     const response = await fetchFile(source(url),{redirect:'error',signal:AbortSignal.timeout(30000)})
     if (!response.ok) throw fail('Não foi possível consultar o manifesto do Minecraft.')
     return response.json()
 }
-async function pool(items, work, report = () => {}) {
+async function pool(items, work, report = () => {}, concurrency=4) {
     let index = 0, done = 0, failure
-    await Promise.all(Array.from({length:Math.min(6,items.length)},async () => {
+    await Promise.all(Array.from({length:Math.min(concurrency,items.length)},async () => {
         while (!failure && index < items.length) {
             const next = items[index++]
             try { await work(next); report(Math.floor(++done * 100 / items.length)) }
@@ -112,20 +111,57 @@ function validateLoader(loader, version) {
     }
 }
 async function readJson(file) { return JSON.parse(await fs.readFile(file,'utf8')) }
+function generatedPaths(root) {
+    const libRoot=path.join(root,'libraries')
+    return [
+        'net/neoforged/neoforge/21.1.250/neoforge-21.1.250-client.jar',
+        'net/minecraft/client/1.21.1-20240808.144430/client-1.21.1-20240808.144430-extra.jar'
+    ].map(rel=>safePath(libRoot,rel))
+}
+const digestFile=root=>path.join(root,'aurorion-generated.json')
+async function saveGeneratedHashes(root,files) {
+    const hashes={}
+    for(const file of files)hashes[path.relative(root,file)]=await downloadsManager.hashFile(file)
+    await performance.writeAtomic(digestFile(root),JSON.stringify(hashes,null,2))
+}
+// Only the private installation is repaired; never touch .minecraft, worlds or
+// arbitrary mod files. A legacy installation without a baseline is regenerated
+// once during explicit repair, using the pinned official NeoForge installer.
+async function quarantineDamagedLoader(root,manifest,version,files) {
+    let baseline={}
+    try {baseline=await readJson(digestFile(root))}catch{}
+    const bad=[]
+    try {validateLoader(await readJson(manifest),version)}catch(error){if(error.code!=='ENOENT')bad.push(manifest)}
+    for(const file of files){
+        try{
+            const st=await fs.lstat(file)
+            const expected=baseline?.[path.relative(root,file)]
+            if(!st.isFile()||!expected||await downloadsManager.hashFile(file)!==expected)bad.push(file)
+        }catch(error){if(error.code!=='ENOENT')throw error}
+    }
+    if(!bad.length)return false
+    const backup=path.join(root,'repair-backups',randomUUID())
+    for(const file of bad){
+        const target=path.join(backup,path.relative(root,file))
+        await fs.mkdir(path.dirname(target),{recursive:true})
+        try {await fs.rename(file,target)}catch(error){if(error.code!=='ENOENT')throw error}
+    }
+    return true
+}
 async function prepareIndependent(appData,config,report = () => {},deps = {}) {
     const dirs = directDirs(appData)
     if (!deps.checkClosed && process.platform === 'win32') await assertClosed(undefined,appData,true)
     else if (deps.checkClosed) await deps.checkClosed()
     const settings = deps.settings || await performance.read(appData)
     const fetchFile = deps.fetchFile || fetch
-    const progress = (stage,message,percent=null) => report({stage,message,percent})
+    const progress = (stage,message,percent=null,download=null) => report({stage,message,percent,download})
     const version = config.server.minecraftVersion
     if (version !== '1.21.1' || config.server.neoForgeVersion !== '21.1.250') throw fail('Versão do jogo incompatível.')
     await fs.mkdir(dirs.minecraft,{recursive:true})
     await fs.mkdir(path.join(dirs.game,'quickPlay'),{recursive:true})
     progress(0,'Preparando a instalação...')
     progress(1,'Verificando Java 21...')
-    const javaExe = await (deps.ensureJava || ensureJava)(dirs.runtime,(msg,percent) => progress(1,msg,percent))
+    const javaExe = await (deps.ensureJava || ensureJava)(dirs.runtime,(msg,percent,stats) => progress(1,msg,percent,stats))
     progress(2,'Verificando Minecraft...')
     const list = await jsonResponse(manifestUrl,fetchFile)
     const item = list.versions.find(v => v.id === version)
@@ -139,15 +175,19 @@ async function prepareIndependent(appData,config,report = () => {},deps = {}) {
     if (vanilla.id !== version || vanilla.javaVersion.majorVersion !== 21) throw fail('Versão Minecraft incorreta.')
     const baseDir = path.join(dirs.minecraft,'versions',version)
     await performance.writeAtomic(path.join(baseDir,version+'.json'),buf)
-    await download(path.join(baseDir,version+'.jar'),vanilla.downloads.client,fetchFile)
+    await downloadSingle(path.join(baseDir,version+'.jar'),vanilla.downloads.client,fetchFile,stats=>progress(2,'Baixando Minecraft...',stats.percent,stats))
     // The installer expects a profile file. This is a synthetic file in our own
     // directory, never an account or profile from .minecraft.
     const privateProfile = path.join(dirs.minecraft,'launcher_profiles.json')
     try { await fs.writeFile(privateProfile,JSON.stringify({profiles:{},version:3}),{flag:'wx'}) }
     catch (error) { if (error.code !== 'EEXIST') throw error }
-    await (deps.ensureNeoForge || ensureNeoForge)(dirs,config.server,config.neoForgeInstaller,javaExe,(msg,percentage) => progress(2,msg,percentage))
     const id = 'neoforge-'+config.server.neoForgeVersion
-    const loader = await readJson(path.join(dirs.minecraft,'versions',id,id+'.json'))
+    const loaderPath=path.join(dirs.minecraft,'versions',id,id+'.json')
+    const generated=generatedPaths(dirs.minecraft)
+    let force=false
+    if(deps.repair)force=await quarantineDamagedLoader(dirs.minecraft,loaderPath,config.server.neoForgeVersion,generated)
+    const installed=await (deps.ensureNeoForge || ensureNeoForge)(dirs,config.server,config.neoForgeInstaller,javaExe,(msg,percentage,stats)=>progress(2,msg,percentage,stats),{force})
+    const loader = await readJson(loaderPath)
     validateLoader(loader,config.server.neoForgeVersion)
     progress(3,'Verificando bibliotecas e recursos do jogo...',0)
     const libRoot = path.join(dirs.minecraft,'libraries')
@@ -173,7 +213,7 @@ async function prepareIndependent(appData,config,report = () => {},deps = {}) {
     }
     const assets = path.join(dirs.minecraft,'assets')
     const assetIndex = safePath(path.join(assets,'indexes'),vanilla.assetIndex.id+'.json')
-    await download(assetIndex,vanilla.assetIndex,fetchFile)
+    await downloadSingle(assetIndex,vanilla.assetIndex,fetchFile,stats=>progress(3,'Verificando recursos...',stats.percent,stats))
     const index = await readJson(assetIndex)
     for (const {hash,size} of Object.values(index.objects)) {
         if (!sha1.test(hash)) throw fail('Índice de recursos inválido.')
@@ -186,7 +226,8 @@ async function prepareIndependent(appData,config,report = () => {},deps = {}) {
         logConfig = safePath(path.join(assets,'log_configs'),f.id)
         downloads.set(logConfig,f)
     }
-    await pool([...downloads],([file,spec])=>download(file,spec,fetchFile),p=>progress(3,'Verificando bibliotecas e recursos do jogo...',p))
+    const hardware=performance.limits()
+    const repaired=await downloadBatch([...downloads],fetchFile,(p,stats)=>progress(3,stats?'Baixando arquivos do jogo...':'Verificando bibliotecas e recursos...',p,stats),hardware.total<10000?3:5)
     const natives = path.join(dirs.minecraft,'natives',version)
     await fs.mkdir(natives,{recursive:true})
     for (const file of nativeFiles) {
@@ -199,20 +240,18 @@ async function prepareIndependent(appData,config,report = () => {},deps = {}) {
     }
     // Forge 1.17+ loads the patched Minecraft via its own module resolver,
     // not the vanilla client JAR on the JVM classpath.
-    for (const p of [
-        'net/neoforged/neoforge/21.1.250/neoforge-21.1.250-client.jar',
-        'net/minecraft/client/1.21.1-20240808.144430/client-1.21.1-20240808.144430-extra.jar'
-    ]) {
-        const st = await fs.stat(safePath(libRoot,p)).catch(()=>null)
-        if (!st?.isFile() || st.size === 0) throw fail('NeoForge não gerou os arquivos de execução necessários. Tente novamente.')
+    for (const file of generated) {
+        const st=await fs.lstat(file).catch(()=>null)
+        if(!st?.isFile() || st.size===0)throw fail('NeoForge não gerou os arquivos necessários. Tente reparar a instalação.')
     }
+    if(installed)await saveGeneratedHashes(dirs.minecraft,generated)
     progress(4,'Verificando AutoModpack...')
-    await (deps.installMod || install)(dirs.mods,config.autoModpack)
+    await (deps.installMod || (deps.repair?repairModpack:install))(dirs.mods,config.autoModpack,undefined,{report:(p,stats)=>progress(4,'Baixando AutoModpack...',p,stats)})
     progress(5,'Preparando servidor e desempenho...')
     await (deps.ensureServer || ensureServer)(dirs.game,config.server)
     await performance.graphics(dirs.game,settings)
     progress(6,'Arquivos verificados com sucesso.')
-    return {dirs,settings,javaExe,vanilla,loader,classpath,natives,assets,logConfig}
+    return {dirs,settings,javaExe,vanilla,loader,classpath,natives,assets,logConfig,repaired}
 }
 function expandArgs(args, variables, context) {
     return args.flatMap(arg => typeof arg === 'string' ? [arg] : allowed(arg.rules,context) ? [].concat(arg.value) : [])
@@ -267,4 +306,4 @@ async function spawnGame(plan,spawnProcess = spawn) {
     child.unref()
     return child.pid
 }
-module.exports = { directDirs, safePath, verified, download, allowed, selectedLibraries, prepareIndependent, expandArgs, buildLaunchPlan, spawnGame, validateLoader }
+module.exports = { directDirs, safePath, verified, download, allowed, selectedLibraries, prepareIndependent, expandArgs, buildLaunchPlan, spawnGame, validateLoader, downloadBatch, generatedPaths, saveGeneratedHashes, quarantineDamagedLoader }

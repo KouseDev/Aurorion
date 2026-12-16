@@ -124,18 +124,19 @@ async function installedVersion(minecraftDir, server) {
     } catch { return false }
 }
 async function ensureNeoForge(dirs, server, spec, javaExe, report, options = {}) {
-    if (await installedVersion(dirs.minecraft, server)) return false
+    if (!options.force && await installedVersion(dirs.minecraft, server)) return false
     const url = official.installerUrl(server.neoForgeVersion)
     if (spec.version !== server.neoForgeVersion) throw err('Versão NeoForge incompatível.')
-    const bytes = await java.downloadVerified(url, spec.size, spec.sha256, {
-        fetchFile: options.fetchFile || fetch,
-        allowed: candidate => candidate.toString() === url,
-        report: percent => report('Baixando instalador NeoForge...', percent)
+    const cache = path.join(dirs.runtime,'downloads','neoforge-'+spec.sha256+'.jar')
+    await java.downloadArchive(cache,url,spec.size,spec.sha256,{
+        fetchFile:options.fetchFile||fetch,
+        allowed:candidate=>candidate.toString()===url,
+        report:(percent,stats)=>report('Baixando instalador NeoForge...',percent,stats)
     })
-    const tmp = await fs.mkdtemp(path.join(dirs.runtime, '.neoforge-'))
+    const tmp=await fs.mkdtemp(path.join(dirs.runtime,'.neoforge-'))
     try {
-        const installer = path.join(tmp, 'neoforge-installer.jar')
-        await fs.writeFile(installer, bytes, { flag: 'wx' })
+        const installer=path.join(tmp,'neoforge-installer.jar')
+        await fs.copyFile(cache,installer)
         report('Instalando Minecraft e NeoForge. Isso pode demorar alguns minutos...', null)
         try {
             await (options.run || run)(javaExe, ['-Djava.awt.headless=true', '-jar', installer, '--installClient', dirs.minecraft], {
@@ -148,6 +149,7 @@ async function ensureNeoForge(dirs, server, spec, javaExe, report, options = {})
         if (!await fileExists(path.join(dirs.minecraft, 'versions', server.minecraftVersion, server.minecraftVersion + '.jar'))) {
             throw err('O instalador não confirmou os arquivos do Minecraft. Tente novamente.')
         }
+        await fs.rm(cache,{force:true}).catch(()=>{})
         return true
     } finally { await fs.rm(tmp, { recursive: true, force: true }) }
 }
@@ -155,7 +157,7 @@ async function ensureNeoForge(dirs, server, spec, javaExe, report, options = {})
 async function prepareGame(appData, config, report = () => {}, options = {}) {
     const dirs = { ...official.getDirectories(appData), runtime: path.join(appData, 'Aurorion', 'runtime') }
     const checkClosed = options.checkClosed || (() => assertClosed(run, appData))
-    const progress = (stage, message, percent = null) => report({ stage, message, percent })
+    const progress = (stage, message, percent = null, download = null) => report({ stage, message, percent, download })
     progress(0, 'Verificando a instalação do Minecraft Launcher...')
     const settings = options.settings || await performance.read(appData)
     let files = await profileFiles(dirs.minecraft)
@@ -163,10 +165,10 @@ async function prepareGame(appData, config, report = () => {}, options = {}) {
     await checkClosed()
     for (const file of files) parseProfile(await fs.readFile(file, 'utf8'))
     progress(1, 'Procurando Java 21...')
-    const javaExe = await (options.ensureJava || java.ensureJava)(dirs.runtime, (message, percent) => progress(1, message, percent))
+    const javaExe = await (options.ensureJava || java.ensureJava)(dirs.runtime, (message, percent, stats) => progress(1, message, percent, stats))
     progress(2, 'Verificando Minecraft e NeoForge...')
     await checkClosed()
-    await (options.ensureNeoForge || ensureNeoForge)(dirs, config.server, config.neoForgeInstaller, javaExe, (message, percent) => progress(2, message, percent))
+    await (options.ensureNeoForge || ensureNeoForge)(dirs, config.server, config.neoForgeInstaller, javaExe, (message, percent, stats) => progress(2, message, percent, stats))
     progress(3, 'Configurando o perfil Aurorion...')
     await checkClosed()
     files = await profileFiles(dirs.minecraft)
@@ -175,7 +177,7 @@ async function prepareGame(appData, config, report = () => {}, options = {}) {
     // Install mod and multiplayer list before selecting the profile, so a partial
     // preparation never advertises a ready-to-play installation.
     progress(4, 'Verificando e instalando AutoModpack...')
-    await (options.installMod || automodpack.install)(dirs.mods, config.autoModpack)
+    await (options.installMod || automodpack.install)(dirs.mods, config.autoModpack, undefined,{report:(percent,stats)=>progress(4,'Baixando AutoModpack...',percent,stats)})
     progress(5, 'Salvando o servidor e o perfil Aurorion...')
     await checkClosed()
     await (options.ensureServer || serverList.ensureServer)(dirs.game, config.server)
