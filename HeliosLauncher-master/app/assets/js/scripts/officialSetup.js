@@ -3,6 +3,8 @@ const setupVersion = require('./aurorion-config.json').server.neoForgeVersion
 const setupDialog = document.getElementById('aurorionSetupDialog')
 const setupFeedback = document.getElementById('aurorionSetupFeedback')
 const setupStatus = document.getElementById('aurorionSetupStatus')
+const modpackStatus = document.getElementById('aurorionModpackStatus')
+const modpackVersion = require('./aurorion-config.json').autoModpack.version
 const setupDirectory = document.getElementById('aurorionGameDirectory')
 const setupActions = Array.from(setupDialog.querySelectorAll('[data-setup-action]'))
 let setupBusy = false
@@ -13,17 +15,28 @@ function setSetupFeedback(message, error = false) {
 }
 async function refreshOfficialStatus() {
     setupStatus.textContent = 'Verificando NeoForge...'
+    modpackStatus.textContent = 'Verificando AutoModpack...'
     try {
         const status = await ipcRenderer.invoke('aurorion:official-status')
         setupDirectory.textContent = status.gameDirectory
         setupStatus.textContent = !status.supported ? 'Verificação disponível no Windows' :
             status.installed ? `NeoForge ${setupVersion} detectado` : `NeoForge ${setupVersion} ainda não detectado`
         setupStatus.dataset.ready = status.installed ? 'true' : 'false'
+        const labels = {
+            ready: `AutoModpack ${modpackVersion} verificado`,
+            missing: 'AutoModpack ainda não instalado',
+            invalid: 'AutoModpack existente inválido',
+            conflict: 'Outra versão ou cópia duplicada do AutoModpack'
+        }
+        modpackStatus.textContent = !status.supported ? 'AutoModpack: instalação guiada no Windows' : labels[status.autoModpack] || 'Não foi possível verificar AutoModpack'
+        modpackStatus.dataset.ready = status.autoModpack === 'ready' ? 'true' : 'false'
         const notice = document.getElementById('aurorionLaunchNotice')
-        notice.textContent = status.installed ? 'NeoForge detectado · confirme mods e perfil' : 'Preparação manual · login pelo Minecraft Launcher'
+        notice.textContent = status.installed && status.autoModpack === 'ready' ? 'NeoForge e AutoModpack detectados · confirme o perfil' : 'Preparação do perfil · sincronização pelo AutoModpack'
     } catch {
         setupStatus.textContent = 'Não foi possível verificar a instalação'
         setupStatus.dataset.ready = 'false'
+        modpackStatus.textContent = 'Não foi possível verificar AutoModpack'
+        modpackStatus.dataset.ready = 'false'
     }
 }
 async function showOfficialSetup() {
@@ -42,8 +55,12 @@ setupActions.forEach(button => button.addEventListener('click', async () => {
         if (action === 'refresh') {
             await refreshOfficialStatus()
         } else {
+            if (action === 'install-automodpack' || action === 'prepare-launch') {
+                setSetupFeedback('Verificando e baixando AutoModpack, se necessário...')
+            }
             const result = await ipcRenderer.invoke('aurorion:official-action', action)
             setSetupFeedback(result.message, !result.ok)
+            if (action === 'install-automodpack' || action === 'prepare-launch') await refreshOfficialStatus()
         }
     } catch {
         setSetupFeedback('Não foi possível completar a ação. Tente novamente.', true)

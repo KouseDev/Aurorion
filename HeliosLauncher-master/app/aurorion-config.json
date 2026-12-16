@@ -20,5 +20,13 @@
   "microsoftClientId": "",
   "distributionReady": false,
   "autoUpdatesEnabled": false,
-  "launchMode": "official"
+  "launchMode": "official",
+  "autoModpack": {
+    "version": "5.0.0-rc.7",
+    "fileName": "automodpack-5.0.0-rc.7.jar",
+    "downloadUrl": "https://cdn.modrinth.com/data/k68glP2e/versions/s49Ma0rZ/automodpack-5.0.0-rc.7.jar",
+    "sha256": "96e46ea968e5b24084aff6077bfed9ebffb23c2e8760dde57cc2729b5a3a3717",
+    "size": 4253428,
+    "releaseUrl": "https://modrinth.com/mod/automodpack/version/5.0.0-rc.7"
+  }
 }

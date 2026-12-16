@@ -13,6 +13,7 @@ const { pathToFileURL }                 = require('url')
 const { AZURE_CLIENT_ID, MSFT_OPCODE, MSFT_REPLY_TYPE, MSFT_ERROR, SHELL_OPCODE } = require('./app/assets/js/ipcconstants')
 const LangLoader                        = require('./app/assets/js/langloader')
 const officialLauncher = require('./app/assets/js/officiallauncher')
+const autoModpack = require('./app/assets/js/automodpack')
 const aurorion = require('./app/aurorion-config.json')
 
 // Setup Lang
@@ -239,8 +240,22 @@ function assertOfficialSender(event) {
 
 ipcMain.handle('aurorion:official-status', async event => {
     assertOfficialSender(event)
-    return officialLauncher.getStatus(app.getPath('appData'), aurorion.server)
+    const appData = app.getPath('appData')
+    const result = await officialLauncher.getStatus(appData, aurorion.server)
+    if (result.supported) {
+        result.autoModpack = await autoModpack.status(officialLauncher.getDirectories(appData).mods, aurorion.autoModpack)
+    }
+    return result
 })
+
+let autoModpackInstall = null
+async function ensureAutoModpack(appData) {
+    if (!autoModpackInstall) {
+        autoModpackInstall = autoModpack.install(officialLauncher.getDirectories(appData).mods, aurorion.autoModpack)
+            .finally(() => { autoModpackInstall = null })
+    }
+    return autoModpackInstall
+}
 
 ipcMain.handle('aurorion:official-action', async (event, action) => {
     assertOfficialSender(event)
@@ -255,9 +270,31 @@ ipcMain.handle('aurorion:official-action', async (event, action) => {
         case 'open-mods':
             if (process.platform !== 'win32') return { ok: false, message: 'O perfil guiado é destinado ao Windows.' }
             await officialLauncher.openModsFolder(appData, shell)
-            return { ok: true, message: 'Pasta de mods aberta. Adicione os arquivos fornecidos pelo servidor.' }
+            return { ok: true, message: 'Pasta isolada de mods do Aurorion aberta.' }
         case 'official-launcher':
             return officialLauncher.openOfficialLauncher(shell)
+        case 'download-automodpack':
+            await shell.openExternal(aurorion.autoModpack.releaseUrl)
+            return { ok: true, message: 'Versão oficial aberta. Se baixar manualmente, use a pasta de mods do Aurorion.' }
+        case 'install-automodpack':
+        case 'prepare-launch': {
+            if (process.platform !== 'win32') return { ok: false, message: 'A instalação guiada é destinada ao Windows.' }
+            if (action === 'prepare-launch') {
+                const local = await officialLauncher.getStatus(appData, aurorion.server)
+                if (!local.installed) return { ok: false, message: 'Instale NeoForge 21.1.250 e crie o perfil Aurorion antes de continuar.' }
+            }
+            try {
+                const result = await ensureAutoModpack(appData)
+                if (action === 'prepare-launch') {
+                    const opened = await officialLauncher.openOfficialLauncher(shell)
+                    return { ok: opened.ok, message: 'AutoModpack verificado. ' + opened.message }
+                }
+                return { ok: true, message: result.installed ? 'AutoModpack instalado e verificado.' : 'AutoModpack já está instalado e verificado.' }
+            } catch (error) {
+                console.error('AutoModpack:', error.message)
+                return { ok: false, message: error instanceof autoModpack.AutoModpackError ? error.message : 'Não foi possível instalar o AutoModpack. Verifique a pasta de mods e tente novamente.' }
+            }
+        }
         case 'download-neoforge':
             await shell.openExternal(officialLauncher.installerUrl(aurorion.server.neoForgeVersion))
             return { ok: true, message: 'Download solicitado no navegador. Execute o instalador com Java 21.' }

@@ -104,3 +104,8 @@ body[data-launch-mode="official"] #user_text { max-width:145px; white-space:norm
 .aurorion-primary { background:linear-gradient(115deg,#7145db,#a16aea); border:1px solid #c4acf6; border-radius:8px; color:white; padding:12px 16px; font-weight:650; cursor:pointer; white-space:nowrap; }
 .aurorion-primary:disabled,.aurorion-setup-secondary:disabled,.aurorion-inline-button:disabled { opacity:.55; cursor:wait; }
 body:not([data-launch-mode="official"]) #aurorionCopyIp { display:none; }
+.aurorion-setup-checks { display:flex; flex-direction:column; gap:5px; min-width:0; }
+#aurorionModpackStatus[data-ready="true"] { color:#a6e6c1; }
+.aurorion-setup-buttons { display:flex; flex-direction:column; gap:6px; }
+.aurorion-setup-links { display:flex; gap:7px; flex-wrap:wrap; margin-top:6px; }
+.aurorion-hero .aurorion-version + .aurorion-version { margin-left:5px; }
