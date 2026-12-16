@@ -120,13 +120,13 @@ async function prepareIndependent(appData,config,report = () => {},deps = {}) {
     const fetchFile = deps.fetchFile || fetch
     const progress = (stage,message,percent=null) => report({stage,message,percent})
     const version = config.server.minecraftVersion
-    if (version !== '1.21.1' || config.server.neoForgeVersion !== '21.1.250') throw fail('Este motor foi preparado para Minecraft 1.21.1 e NeoForge 21.1.250.')
+    if (version !== '1.21.1' || config.server.neoForgeVersion !== '21.1.250') throw fail('Versão do jogo incompatível.')
     await fs.mkdir(dirs.minecraft,{recursive:true})
     await fs.mkdir(path.join(dirs.game,'quickPlay'),{recursive:true})
-    progress(0,'Preparando diretórios privados — sem launcher oficial.')
+    progress(0,'Preparando a instalação...')
     progress(1,'Verificando Java 21...')
     const javaExe = await (deps.ensureJava || ensureJava)(dirs.runtime,(msg,percent) => progress(1,msg,percent))
-    progress(2,'Consultando o manifesto oficial do Minecraft...')
+    progress(2,'Verificando Minecraft...')
     const list = await jsonResponse(manifestUrl,fetchFile)
     const item = list.versions.find(v => v.id === version)
     if (!item || !sha1.test(item.sha1)) throw fail('Versão Minecraft indisponível.')
@@ -211,7 +211,7 @@ async function prepareIndependent(appData,config,report = () => {},deps = {}) {
     progress(5,'Preparando servidor e desempenho...')
     await (deps.ensureServer || ensureServer)(dirs.game,config.server)
     await performance.graphics(dirs.game,settings)
-    progress(6,'Arquivos do modo independente preparados.')
+    progress(6,'Arquivos verificados com sucesso.')
     return {dirs,settings,javaExe,vanilla,loader,classpath,natives,assets,logConfig}
 }
 function expandArgs(args, variables, context) {
@@ -232,7 +232,7 @@ function buildLaunchPlan(prepared,session,config) {
         auth_xuid:session.xuid || '', clientid:config.microsoftClientId, user_type:'msa',
         version_name:loader.id, version_type:'release', game_directory:dirs.game,
         assets_root:assets, assets_index_name:vanilla.assetIndex.id,
-        natives_directory:natives, launcher_name:'Aurorion', launcher_version:'0.3.0',
+        natives_directory:natives, launcher_name:'Aurorion', launcher_version:require('../../../package.json').version,
         quickPlayPath:path.join(dirs.game,'quickPlay','log.json'), quickPlayMultiplayer:config.server.address,
         library_directory:path.join(dirs.minecraft,'libraries'), classpath_separator:';', classpath:classpath.join(';')
     }

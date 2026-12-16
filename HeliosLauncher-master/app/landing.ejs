@@ -245,7 +245,6 @@
             <li data-step="4"><span class="step-icon">○</span> AutoModpack</li>
             <li data-step="5"><span class="step-icon">○</span> Perfil Aurorion e servidor</li>
         </ol>
-        <p id="aurorionSetupDisclaimer" class="aurorion-setup-disclaimer">Mantenha o Minecraft e o Minecraft Launcher fechados durante a preparação. O login continua no Minecraft Launcher oficial. Depois, escolha Aurorion e entre no servidor pelo Multiplayer.</p>
         <div class="aurorion-setup-footer">
             <button class="aurorion-inline-button" type="button" data-setup-action="open-diagnostics">Diagnóstico</button>
             <button class="aurorion-inline-button" type="button" data-setup-action="download-minecraft" hidden>Baixar Minecraft Launcher</button>
@@ -264,16 +263,16 @@
             <input id="aurorionRam" type="range" min="1024" max="8192" step="512" />
             <p id="aurorionRamHint"></p>
             <label class="aurorion-perf-option"><input id="aurorionLowGraphics" type="checkbox" /> Configurações gráficas leves</label>
-            <p>Reduz distância de renderização, partículas e efeitos. Não remove mods.</p>
-            <label class="aurorion-perf-option"><input id="aurorionCloseAfter" type="checkbox" /> Fechar Aurorion após iniciar diretamente</label>
-            <p>Aplica-se somente ao modo independente, após a autenticação.</p>
+            <p>Reduz a distância de renderização, partículas e efeitos.</p>
+            <div id="aurorionCloseAfterOption" hidden>
+                <label class="aurorion-perf-option"><input id="aurorionCloseAfter" type="checkbox" /> Fechar launcher após iniciar o jogo</label>
+            </div>
         </div>
         <div class="aurorion-perf-section">
-            <h3>Modo independente</h3>
-            <p id="aurorionDirectStatus">Aguardando aplicativo Microsoft aprovado. É possível preparar os arquivos agora, sem login.</p>
-            <button type="button" id="aurorionIndependent" class="aurorion-setup-secondary">Preparar arquivos</button>
+            <h3>Arquivos do jogo</h3>
+            <button type="button" id="aurorionIndependent" class="aurorion-setup-secondary">Verificar arquivos</button>
             <button type="button" id="aurorionLogout" class="aurorion-inline-button" hidden>Remover login local</button>
-            <p>O download inicial pode ocupar vários GB. Os mods continuam na pasta Aurorion.</p>
+            <p>A primeira instalação pode ocupar vários GB.</p>
         </div>
         <p id="aurorionPerfFeedback" role="status" aria-live="polite"></p>
         <div class="aurorion-setup-footer">

@@ -28,6 +28,7 @@ async function startPreparation() {
     if (setupBusy) return
     setupBusy = true
     setupDialog.dataset.state = 'working'
+    document.getElementById('aurorionSetupTitle').textContent = 'Preparando sua jornada'
     setupClose.disabled = true
     setupRetry.hidden = setupOpen.hidden = setupDownload.hidden = true
     setupProgress.hidden = false
@@ -39,6 +40,7 @@ async function startPreparation() {
         setupDialog.dataset.state = result.ok ? 'ready' : 'error'
         if (result.ok) {
             setupProgress.value = 100
+            document.getElementById('aurorionSetupTitle').textContent = 'Instalação concluída'
             setupOpen.hidden = result.independent || !!result.launcherOpened
             if (result.close) setTimeout(() => window.aurorion.action('close-after-game'), 500)
         } else {
@@ -60,11 +62,8 @@ async function startPreparation() {
 async function showOfficialSetup(independent = false) {
     independent = independent || directAvailable
     setupAction = independent ? 'prepare-independent' : 'prepare-launch'
-    setupSteps[0].lastChild.textContent = independent ? ' Diretórios privados' : ' Minecraft Launcher'
+    setupSteps[0].lastChild.textContent = independent ? ' Instalação' : ' Minecraft Launcher'
     setupSteps[5].lastChild.textContent = independent ? ' Servidor e desempenho' : ' Perfil Aurorion e servidor'
-    document.getElementById('aurorionSetupDisclaimer').textContent = independent
-        ? 'Prepare o Minecraft sem launcher oficial. O login independente exige autorização Microsoft.'
-        : 'Feche o Minecraft e o launcher oficial antes de atualizar o perfil. Se o launcher não abrir automaticamente, abra pelo menu Iniciar e escolha Aurorion.'
 
     if (!setupDialog.open) setupDialog.showModal()
     await startPreparation()
@@ -107,7 +106,8 @@ document.getElementById('aurorionOpenSettings').addEventListener('click',async (
         ramSlider.min = limits.min; ramSlider.max = limits.max; ramSlider.value = settings.ram
         lowGraphics.checked = settings.lowGraphics; closeAfter.checked = settings.closeAfterLaunch
         document.getElementById('aurorionRamHint').textContent = 'RAM detectada: '+(limits.total/1024).toFixed(1)+' GB. Ponto de partida: '+limits.recommended/1024+' GB. O modpack pode exigir mais.'
-        document.getElementById('aurorionDirectStatus').textContent = directEnabled ? 'Login Microsoft disponível. Clique em Jogar para iniciar diretamente.' : 'Login Microsoft ainda pendente. Você pode preparar os arquivos sem o launcher oficial.'
+        document.getElementById('aurorionCloseAfterOption').hidden = !directEnabled
+        independentButton.textContent = directEnabled ? 'Jogar' : 'Verificar arquivos'
         logoutButton.hidden = !directEnabled
         document.getElementById('user_text').textContent = directEnabled ? 'Conta Microsoft' : 'Login pelo launcher oficial'
         perfFeedback.textContent = ''

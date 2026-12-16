@@ -29,7 +29,7 @@ function tokenRequest(form,fetchFile) {
     return request(base+'token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(form)},'A Microsoft não autorizou a sessão',fetchFile)
 }
 async function authorize(config,openExternal,fetchFile = fetch) {
-    if (!enabled(config)) throw fail('O login independente aguarda a aprovação da aplicação Microsoft.')
+    if (!enabled(config)) throw fail('O login Microsoft não está disponível no momento.')
     const {verifier,challenge,state} = pkce()
     let timer, received, rejectCode, resolveCode
     const codePromise = new Promise((resolve,reject)=>{resolveCode=resolve;rejectCode=reject})
@@ -84,7 +84,7 @@ async function minecraftSession(msToken,fetchFile = fetch) {
 }
 const vaultPath = appData=>path.join(appData,'Aurorion','microsoft-session.bin')
 async function login(config,appData,safeStorage,openExternal,fetchFile = fetch) {
-    if (!enabled(config)) throw fail('O login independente aguarda a aprovação da aplicação Microsoft.')
+    if (!enabled(config)) throw fail('O login Microsoft não está disponível no momento.')
     let ms
     if (safeStorage.isEncryptionAvailable()) {
         let saved

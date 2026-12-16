@@ -308,7 +308,7 @@ function prepareOnce(event, independent = false) {
                     const prepared = await directGame.prepareIndependent(appData, aurorion, report, {settings})
                     if (!microsoft.enabled(aurorion)) {
                         await diagnostics.record(appData, 'independent-prepared')
-                        return {ok:true, independent:true, message:'Arquivos preparados sem o Minecraft Launcher. O login Microsoft ainda aguarda aprovação; a execução direta está desativada.'}
+                        return {ok:true, independent:true, message:'Arquivos verificados com sucesso.'}
                     }
                     report({stage:6,message:'Autenticando sua conta Microsoft pelo navegador...',percent:null})
                     const session = await microsoft.login(aurorion, appData, safeStorage, url => shell.openExternal(url))
@@ -321,7 +321,7 @@ function prepareOnce(event, independent = false) {
                 if (!result.ok) {await diagnostics.record(appData,'official-needs-initialization');return result}
                 const opened = await officialLauncher.openOfficialLauncher(shell)
                 await diagnostics.record(appData, opened.ok ? 'official-open-requested' : 'official-open-failed')
-                return {ok:true, launcherOpened:opened.ok, message:'Perfil preparado. '+opened.message+' Escolha Aurorion e clique em Jogar.'}
+                return {ok:true, launcherOpened:opened.ok, message:'Instalação concluída. '+opened.message}
             } catch (error) {
                 // Do not log raw exceptions, request bodies, tokens or argument arrays.
                 await diagnostics.record(appData,'preparation-failed','stage '+lastStage+' / '+(error.code && /^[A-Z_0-9]+$/.test(error.code) ? error.code : 'ERROR'))
@@ -338,7 +338,7 @@ ipcMain.handle('aurorion:official-action', async (event, action) => {
     const appData = app.getPath('appData')
     switch (action) {
         case 'prepare-independent':
-            if (process.platform !== 'win32') return {ok:false,message:'Modo independente disponível somente no Windows.'}
+            if (process.platform !== 'win32') return {ok:false,message:'A verificação de arquivos está disponível no Windows.'}
             return prepareOnce(event,true)
         case 'open-diagnostics': {
             await diagnostics.record(appData,'diagnostics-open')

@@ -28,7 +28,7 @@ npm ci
 npm run dist:win
 ```
 
-O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.3.0.exe`. Nesta fase não há assinatura digital, publicação automática nem mecanismo de atualização ativo.
+O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.3.1.exe`. Nesta fase não há assinatura digital, publicação automática nem mecanismo de atualização ativo.
 
 ## Como jogar (modo auxiliar automático)
 
@@ -48,13 +48,15 @@ Documentação oficial: [Instalar NeoForge](https://docs.neoforged.net/user/docs
 
 A verificação local lê o manifesto de versão NeoForge e verifica o arquivo AutoModpack, sem ler credenciais. Ela não garante a instalação completa do NeoForge, a seleção do perfil, a ausência de mods conflitantes com nomes alterados ou a compatibilidade com o servidor. A abertura do launcher pelo menu Iniciar depende de ele estar instalado e registrado no Windows. Caso não abra, inicie manualmente. A seleção do perfil no Minecraft Launcher e a entrada no Multiplayer continuam manuais; a criação do perfil é automática.
 
-## Versão 0.3.0 — desempenho e motor independente (prévia)
+## Versão 0.3.1 — desempenho e motor independente
+
+A interface exibe apenas mensagens essenciais de instalação, erros e ações disponíveis; os detalhes técnicos de integração permanecem nesta documentação.
 
 Abra **Configurações** na tela inicial. A memória é sugerida com base na RAM física e pode ser ajustada em passos de 512 MiB; não representa a memória total que o jogo usará. A opção gráfica leve aplica valores conservadores de renderização, simulação, partículas e FPS somente ao diretório Aurorion (faz backup de opções existentes). Desmarcá-la impede novas alterações, mas não restaura automaticamente as opções antigas. Não altera/remove mods ou desativa proteções de segurança. Teste com o modpack completo antes de declarar um mínimo de RAM.
 
 O modo auxiliar permanece como padrão; a RAM é aplicada automaticamente ao perfil Aurorion. A procura do launcher oficial considera o identificador da Microsoft Store e o menu Iniciar; a abertura ainda pode falhar dependendo da instalação. Abra manualmente quando a abertura falhar. Programas Java não relacionados deixam de bloquear a preparação; o Java privado do Aurorion continua protegido contra alterações durante uso. A opção de encerrar o Aurorion após iniciar aplica-se apenas ao motor direto.
 
-Em **Configurações → Preparar arquivos**, teste a instalação independente: não requer a instalação do Minecraft Launcher. Ela usa %APPDATA%/Aurorion/minecraft para manifestos, bibliotecas, Minecraft, NeoForge e recursos oficiais; %APPDATA%/Aurorion/runtime para Java; %APPDATA%/Aurorion/game para mods, opções e servidor. O jogo isolado é compartilhado entre os modos, sem copiar credenciais da instalação oficial. Preparar pela primeira vez consome vários GB adicionais, e o jogo não é lançado até a autenticação estar disponível. O AutoModpack continua responsável pela sincronização real no servidor.
+Em **Configurações → Verificar arquivos**, teste a instalação independente: não requer a instalação do Minecraft Launcher. Ela usa %APPDATA%/Aurorion/minecraft para manifestos, bibliotecas, Minecraft, NeoForge e recursos oficiais; %APPDATA%/Aurorion/runtime para Java; %APPDATA%/Aurorion/game para mods, opções e servidor. O jogo isolado é compartilhado entre os modos, sem copiar credenciais da instalação oficial. Preparar pela primeira vez consome vários GB adicionais, e o jogo não é lançado até a autenticação estar disponível. O AutoModpack continua responsável pela sincronização real no servidor.
 
 O botão **Diagnóstico** abre %APPDATA%/Aurorion/diagnostics.log com etapas e códigos de erro, sem senhas, tokens, comandos de execução ou respostas de autenticação. Para erros do jogo, consulte game/logs/latest.log e game/crash-reports, revisando informações pessoais antes de compartilhar.
 

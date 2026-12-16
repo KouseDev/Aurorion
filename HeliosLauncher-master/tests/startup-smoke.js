@@ -91,11 +91,17 @@ exports.attach = (window, app) => {
                 const until = Date.now()+3000
                 while (!dialog.open && Date.now()<until) await new Promise(r=>setTimeout(r,50))
                 const api = await window.aurorion.getPerformance()
-                return {open:dialog.open,ram:Number(document.getElementById('aurorionRam').value),expected:api.settings.ram,direct:api.directEnabled}
+                return {open:dialog.open,ram:Number(document.getElementById('aurorionRam').value),expected:api.settings.ram,direct:api.directEnabled,
+                    verify:document.getElementById('aurorionIndependent').textContent.trim(),
+                    closeHidden:document.getElementById('aurorionCloseAfterOption').hidden,
+                    disclaimer:!!document.getElementById('aurorionSetupDisclaimer')}
             })()`)
             assert.equal(settings.open,true)
             assert.equal(settings.ram,settings.expected)
             assert.equal(settings.direct,false)
+            assert.equal(settings.verify,'Verificar arquivos')
+            assert.equal(settings.closeHidden,true)
+            assert.equal(settings.disclaimer,false)
             clearTimeout(watchdog)
             console.log('Startup smoke test passed: main view, play button, setup dialog and IPC.')
             app.exit(0)
