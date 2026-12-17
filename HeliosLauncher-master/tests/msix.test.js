@@ -42,10 +42,13 @@ test('archive validation rejects mismatched identity, missing executable or test
         zip.addFile('AppxManifest.xml',Buffer.from(expected))
         zip.writeZip(file)
         validatePackage(file,expected)
+        // Real MSIX packages use percent-encoded OPC paths.
+        zip.deleteFile('Aurorion Launcher.exe');zip.addFile('Aurorion%20Launcher.exe',Buffer.from('fixture'));zip.writeZip(file)
+        validatePackage(file,expected)
         assert.throws(()=>validatePackage(file,manifest(identity(true,sample),pkg.version)),/Manifesto/)
         zip.addFile('AppxSignature.p7x',Buffer.from('fixture'));zip.writeZip(file)
         assert.throws(()=>validatePackage(file,expected),/certificados/)
-        zip.deleteFile('AppxSignature.p7x');zip.deleteFile('Aurorion Launcher.exe');zip.writeZip(file)
+        zip.deleteFile('AppxSignature.p7x');zip.deleteFile('Aurorion%20Launcher.exe');zip.writeZip(file)
         assert.throws(()=>validatePackage(file,expected),/ausente/)
     }finally{await fs.rm(root,{recursive:true,force:true})}
 })

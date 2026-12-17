@@ -77,9 +77,10 @@ function run(command,args) {
 }
 function validatePackage(file,expected) {
     const zip=new AdmZip(file)
-    const names=new Set(zip.getEntries().map(e=>e.entryName.replace(/\\/g,'/')))
+    // App packages use OPC part URIs (MakeAppx encodes spaces as %20).
+    const names=new Set(zip.getEntries().map(e=>decodeURIComponent(e.entryName).replace(/\\/g,'/')))
     for(const name of ['AppxManifest.xml','AppxBlockMap.xml','[Content_Types].xml',executable,'resources/app.asar',...Object.keys(logos).map(n=>'Assets/'+n)]){
-        if(!names.has(name))throw Error('Arquivo ausente no pacote: '+name)
+        if(!names.has(name))throw Error('Arquivo ausente no pacote: '+name+'; arquivos na raiz: '+[...names].filter(n=>!n.includes('/')).join(', '))
     }
     const actual=zip.readAsText('AppxManifest.xml').replace(/^\uFEFF/,'')
     if(actual.trim()!==expected.trim())throw Error('Manifesto resultante não corresponde ao solicitado.')
