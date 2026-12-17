@@ -1,14 +1,24 @@
 // Runs inside the actual packaged Electron process, only when requested by CI.
 const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
 
 exports.attach = (window, app) => {
+    // The OS activation manager starts MSIX as a non-child process. Record
+    // the real renderer result in the isolated test directory for CI.
+    const report = (ok, error) => {
+        if (!process.argv.includes('--aurorion-msix-smoke')) return
+        fs.writeFileSync(path.join(app.getPath('appData'), 'startup-smoke-result.json'), JSON.stringify({ok, error: error ? String(error) : null}))
+    }
     const watchdog = setTimeout(() => {
         console.error('Startup smoke test timed out')
+        report(false, 'Startup smoke test timed out')
         app.exit(1)
     }, 45000)
     const fail = error => {
         clearTimeout(watchdog)
         console.error('Startup smoke test failed:', error)
+        report(false, error)
         app.exit(1)
     }
 
@@ -234,6 +244,7 @@ exports.attach = (window, app) => {
             assert.equal(layout,true)
             clearTimeout(watchdog)
             console.log('Startup smoke test passed: main view, play button, setup, image import, theme persistence, gallery, news, storage, display options, reset and IPC.')
+            report(true)
             app.exit(0)
         } catch (error) {
             fail(error)

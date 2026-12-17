@@ -47,10 +47,17 @@ public static class AurorionCiActivation {
 '@
     $processId = [AurorionCiActivation]::Launch(($installed.PackageFamilyName+'!Aurorion'),'--aurorion-startup-smoke --aurorion-msix-smoke')
     $startProcess = [System.Diagnostics.Process]::GetProcessById($processId)
+    # Open and keep the process handle before it exits (activation is not Start-Process).
+    $null = $startProcess.Handle
     if (!$startProcess.WaitForExit(60000)) { throw 'MSIX application smoke timeout.' }
-    if ($startProcess.ExitCode -ne 0) { throw "MSIX application exited $($startProcess.ExitCode)" }
+    $exitCode = $startProcess.ExitCode
     $after = @(Get-ChildItem -LiteralPath $env:APPDATA -Directory -Filter 'aurorion-msix-smoke-*' | Where-Object { $_.FullName -notin $before })
-    if ($after.Count -ne 1 -or !(Test-Path (Join-Path $after[0].FullName 'Aurorion\performance.json'))) { throw 'MSIX writes are not visible to unpackaged processes.' }
+    if ($after.Count -ne 1) { throw 'MSIX writes are not visible to unpackaged processes.' }
+    $resultFile = Join-Path $after[0].FullName 'startup-smoke-result.json'
+    if (!(Test-Path -LiteralPath $resultFile)) { throw "MSIX did not report its renderer test result (exit code: $exitCode)." }
+    $result = Get-Content -Raw -LiteralPath $resultFile | ConvertFrom-Json
+    if (!$result.ok -or ($null -ne $exitCode -and $exitCode -ne 0)) { throw "MSIX renderer test failed (exit code: $exitCode): $($result.error)" }
+    if (!(Test-Path (Join-Path $after[0].FullName 'Aurorion\performance.json'))) { throw 'MSIX did not persist settings in shared AppData.' }
     Remove-AppxPackage -Package $installed.PackageFullName
     $installed=$null
     if (!(Test-Path (Join-Path $after[0].FullName 'Aurorion\performance.json'))) { throw 'MSIX uninstall removed shared game preference data.' }
