@@ -16,7 +16,7 @@ The installer is a testing preview, not a stable or digitally signed release. Ke
 
 ## Development preview / Prévia de desenvolvimento
 
-Version **0.5.0** introduces a compact sidebar, a clean home screen with server status and community links, independent news and events tabs, a dedicated appearance page, organized settings (including RAM and managed download concurrency), and the existing static wallpaper gallery. Windows test builds are available via [GitHub Actions](https://github.com/KouseDev/Aurorion/actions/workflows/build-windows.yml) once CI succeeds. The last published release remains 0.4.2 until a newer preview is reviewed and published.
+Version **0.5.1** adds a separate Windows MSIX packaging path for a possible future Microsoft Store submission; the traditional NSIS installer remains available and unsigned. The development package uses a test identity, is not a published Store app, and must not be submitted or distributed as a trusted installer. See [Store preparation](HeliosLauncher-master/docs/MICROSOFT-STORE.md). Version **0.5.0** introduced a compact sidebar, a clean home screen with server status and community links, independent news and events tabs, a dedicated appearance page, organized settings (including RAM and managed download concurrency), and the existing static wallpaper gallery. Windows test builds are available via [GitHub Actions](https://github.com/KouseDev/Aurorion/actions/workflows/build-windows.yml) once CI succeeds. The last published release remains 0.4.2 until a newer preview is reviewed and published.
 
 ## Features / Recursos
 
@@ -30,11 +30,12 @@ Version **0.5.0** introduces a compact sidebar, a clean home screen with server 
 - [Development, installation and testing](HeliosLauncher-master/README.md)
 - [Automated Windows builds](.github/workflows/build-windows.yml)
 - [Code signing policy / Política de assinatura](CODE_SIGNING.md)
+- [Microsoft Store preparation / Preparação da Store](HeliosLauncher-master/docs/MICROSOFT-STORE.md)
 - [Privacy policy / Política de privacidade](PRIVACY.md)
 - [Release notes / Notas da versão](RELEASE_NOTES.md)
 - [Report a problem](https://github.com/KouseDev/Aurorion/issues) (please remove personal information and tokens from logs).
 
-Code-signing support from SignPath Foundation has been requested, but has not been granted or enabled. We will update these public disclosures and download instructions if approved.
+SignPath Foundation declined the initial application because the project has not yet achieved sufficient public recognition. We may reapply later. The Microsoft Store MSIX distribution path is being prepared; no Store approval, signing or publisher identity is claimed.
 
 ## Licensing / Licença
 

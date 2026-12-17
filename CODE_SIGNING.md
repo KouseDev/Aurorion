@@ -2,7 +2,7 @@
 
 ## Current status
 
-Version 0.4.2 is an **unsigned testing preview**. An application for SignPath Foundation's open-source code-signing program has been submitted; approval and an active signing integration are **not yet confirmed**. No certificate provider or verified publisher identity is claimed.
+Version 0.5.1 is an **unsigned testing preview**. The initial SignPath Foundation application was declined because the project has insufficient public recognition. No certificate provider or verified publisher identity is claimed. A separate Microsoft Store MSIX path is being prepared; the Store would sign the approved package, not the NSIS EXE. Development test signing occurs only with an ephemeral certificate on an isolated Windows CI runner; that signed copy and private key are not published.
 
 ## Proposed signing and release controls (required before enabling signing)
 
@@ -18,6 +18,6 @@ The current [manual Windows signing workflow](.github/workflows/build-windows-si
 
 ## Resumo em português
 
-A versão 0.4.2 ainda não possui assinatura e a solicitação à SignPath Foundation aguarda análise. Antes de ativar a assinatura, serão confirmados os responsáveis, MFA, controle das credenciais, aprovação humana, rastreabilidade das compilações e a identidade certificada. A assinatura e a publicação serão verificadas separadamente. A proteção do Windows deve permanecer ativada.
+A versão 0.5.1 ainda não possui assinatura pública. A primeira solicitação à SignPath Foundation foi recusada por falta de visibilidade pública. O formato MSIX está em preparação para a Microsoft Store, sem aprovação ou assinatura pública até o momento. Antes de ativar a assinatura, serão confirmados os responsáveis, MFA, controle das credenciais, aprovação humana, rastreabilidade das compilações e a identidade certificada. A assinatura e a publicação serão verificadas separadamente. A proteção do Windows deve permanecer ativada.
 
 See also: [Privacy policy](PRIVACY.md) · [Windows signing setup](HeliosLauncher-master/docs/WINDOWS-SIGNING.md).

@@ -1,6 +1,6 @@
 {
   "name": "aurorion-launcher",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "productName": "Aurorion Launcher",
   "description": "Launcher para o servidor Aurorion, baseado no Helios Launcher",
   "author": "Aurorion Launcher contributors",
@@ -16,6 +16,8 @@
     "start": "npm run render-view && electron .",
     "dist": "npm run render-view && electron-builder build --publish never",
     "dist:win": "npm run render-view && electron-builder build --win --x64 --publish never",
+    "dist:msix": "npm run render-view && electron-builder build --win --x64 --dir --publish never && node scripts/package-msix.cjs",
+    "dist:msix:store": "npm run render-view && electron-builder build --win --x64 --dir --publish never && node scripts/package-msix.cjs --store",
     "dist:win:signed": "npm run render-view && electron-builder build --win --x64 --publish never -c.forceCodeSigning=true",
     "dist:mac": "npm run dist -- -m",
     "dist:linux": "npm run dist -- -l",

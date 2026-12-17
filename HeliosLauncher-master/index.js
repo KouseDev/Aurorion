@@ -360,7 +360,13 @@ function getPlatformIcon(filename){
 }
 
 if (process.argv.includes('--aurorion-startup-smoke')) {
-    const smokeDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'aurorion-smoke-'))
+    // On the Windows CI runner only, use a new AppData directory to verify the
+    // MSIX process can share its files with an unpackaged process. No player data.
+    const msixSmoke = process.argv.includes('--aurorion-msix-smoke')
+    if (msixSmoke && !process.windowsStore) app.exit(1)
+    const smokeDir = msixSmoke
+        ? fs.mkdtempSync(path.join(app.getPath('appData'), 'aurorion-msix-smoke-'))
+        : fs.mkdtempSync(path.join(require('os').tmpdir(), 'aurorion-smoke-'))
     app.setPath('appData', smokeDir)
 }
 if (!app.requestSingleInstanceLock()) app.quit()

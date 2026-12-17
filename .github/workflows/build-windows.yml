@@ -46,11 +46,31 @@ jobs:
           }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: Aurorion-Launcher-Windows-v0.5.0
+          name: Aurorion-Launcher-Windows-v0.5.1
           path: |
             HeliosLauncher-master/dist/*.exe
             HeliosLauncher-master/dist/*.sha256
           if-no-files-found: error
+
+      - name: Package development MSIX
+        run: node scripts/package-msix.cjs
+      - name: Record unsigned MSIX checksum
+        shell: pwsh
+        run: |
+          Get-ChildItem ./dist/store -Filter *.msix -File | ForEach-Object {
+            $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)" | Set-Content -LiteralPath ($_.FullName + '.sha256') -Encoding ascii
+          }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Aurorion-Launcher-MSIX-development-v0.5.1
+          path: |
+            HeliosLauncher-master/dist/store/*.msix
+            HeliosLauncher-master/dist/store/*.sha256
+          if-no-files-found: error
+      - name: Test MSIX installation on isolated Windows worker
+        shell: powershell
+        run: ./tests/msix-install-smoke.ps1
 
   preparation:
     runs-on: windows-latest

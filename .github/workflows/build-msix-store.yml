@@ -1,0 +1,68 @@
+name: Build MSIX (Partner Center submission)
+
+on:
+  workflow_dispatch:
+    inputs:
+      identity_name:
+        description: 'Package/Identity/Name (Partner Center)'
+        required: true
+        type: string
+      identity_publisher:
+        description: 'Package/Identity/Publisher (Partner Center)'
+        required: true
+        type: string
+      publisher_display_name:
+        description: 'Package/Properties/PublisherDisplayName'
+        required: true
+        type: string
+      app_name:
+        description: 'Reserved app name in Partner Center'
+        required: true
+        default: 'Aurorion Launcher'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  store-package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: HeliosLauncher-master
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: HeliosLauncher-master/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=moderate
+      - run: npm audit --audit-level=high
+      - name: Build unsigned submission package (does not publish)
+        run: npm run dist:msix:store
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          AURORION_STORE_IDENTITY_NAME: ${{ inputs.identity_name }}
+          AURORION_STORE_PUBLISHER: ${{ inputs.identity_publisher }}
+          AURORION_STORE_PUBLISHER_DISPLAY_NAME: ${{ inputs.publisher_display_name }}
+          AURORION_STORE_APP_NAME: ${{ inputs.app_name }}
+      - name: Record SHA-256
+        shell: pwsh
+        run: |
+          Get-ChildItem ./dist/store -Filter *.msix -File | ForEach-Object {
+            $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)" | Set-Content -LiteralPath ($_.FullName + '.sha256') -Encoding ascii
+          }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Aurorion-Microsoft-Store-submission-unsigned
+          path: |
+            HeliosLauncher-master/dist/store/Aurorion-Launcher-store-*.msix
+            HeliosLauncher-master/dist/store/Aurorion-Launcher-store-*.sha256
+          if-no-files-found: error

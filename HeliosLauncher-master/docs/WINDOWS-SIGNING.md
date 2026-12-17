@@ -32,4 +32,8 @@ Para tokens ou provedor em nuvem não exportáveis, use a opção 1 ou uma integ
 - [Microsoft: requisitos de Artifact Signing](https://learn.microsoft.com/pt-br/azure/artifact-signing/quickstart)
 
 
-A solicitação ao programa da SignPath Foundation foi enviada e aguarda análise. O workflow acima não é uma integração SignPath; não configure credenciais de outro provedor neste fluxo sem verificar a documentação e a autorização. Consulte a [política de assinatura](../../CODE_SIGNING.md).
+A primeira solicitação ao programa da SignPath Foundation foi recusada devido à insuficiente visibilidade pública do projeto; é possível reaplicar futuramente. O workflow acima não é uma integração SignPath; não configure credenciais de outro provedor neste fluxo sem verificar a documentação e a autorização. Consulte a [política de assinatura](../../CODE_SIGNING.md).
+
+## Opção 3: Microsoft Store (apenas o pacote MSIX)
+
+A Store assina o pacote aprovado. O EXE independente continua sem assinatura. Consulte [preparação da Microsoft Store](MICROSOFT-STORE.md).

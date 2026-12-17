@@ -1,6 +1,6 @@
 # Privacy policy / Política de privacidade
 
-**Last updated / Atualização: 2026-12-16 — versions 0.4.2–0.5.0 previews**
+**Last updated / Atualização: 2026-12-16 — versions 0.4.2–0.5.1 previews**
 
 ## English
 
@@ -18,6 +18,8 @@
 
 **Version 0.5.0 changes.** The new interface reorganizes existing features, and the selected managed download concurrency is stored locally. No new background requests or data collection are introduced.
 
+**Version 0.5.1 changes.** MSIX packaging preparation adds no application telemetry or new network requests. The Microsoft Store and Partner Center are separate services; any future Store distribution follows their own data practices, including identity verification of the developer.
+
 ## Português (Brasil)
 
 **Escopo.** Esta política descreve a prévia do Aurorion Launcher mantida neste repositório. O Minecraft Launcher, o jogo, o servidor Aurorion, o AutoModpack e os sites externos têm suas próprias práticas de privacidade.
@@ -33,3 +35,5 @@
 **Alterações da versão 0.4.3.** Até oito fundos otimizados, a seleção ativa, preferências de tela e movimento são armazenados localmente. A medição de armazenamento lê os tamanhos de arquivos nas pastas privadas do Aurorion, sob demanda, sem enviar resultados. O botão de atualização manual de notícias consulta um pequeno feed textual em raw.githubusercontent.com; o GitHub pode receber o IP e metadados normais da requisição. Não há consultas de notícias em segundo plano nem nova telemetria.
 
 **Alterações da versão 0.5.0.** A interface reorganiza os recursos existentes e armazena localmente a preferência de concorrência de downloads gerenciados. Não adiciona consultas em segundo plano nem coleta de dados.
+
+**Alterações da versão 0.5.1.** A preparação do pacote MSIX não adiciona telemetria nem consultas do aplicativo. A Microsoft Store e o Partner Center são serviços separados com práticas de privacidade próprias.

@@ -134,7 +134,7 @@ exports.attach = (window, app) => {
                 el('aurorionNewsTab').click()
                 await wait(()=>el('aurorionNewsList').children.length===2)
                 el('aurorionHistoryTab').click()
-                const history=el('aurorionHistorySection').textContent.includes('0.5.0')&&!el('aurorionHistorySection').hidden
+                const history=el('aurorionHistorySection').textContent.includes('0.5.1')&&!el('aurorionHistorySection').hidden
                 el('aurorionOpenSettings').click()
                 await wait(()=>!el('aurorionPerformancePage').hidden)
                 return {resolution:settings.resolution,mode:settings.displayMode,close:settings.closeAfterOfficial,concurrency:settings.downloadConcurrency,storageOpen,settingsStayed,eventsOnly,history}
