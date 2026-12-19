@@ -23,7 +23,7 @@ async function request(url, options, message, fetchFile = fetch) {
     try { response = await fetchFile(url,{...options,redirect:'error',signal:AbortSignal.timeout(30000)}) }
     catch { throw fail('Falha de conexão durante a autenticação. Tente novamente.') }
     if (!response.ok) throw fail(message+' (HTTP '+response.status+').')
-    return response.json()
+    try { return await response.json() } catch { throw fail('Resposta inválida durante a autenticação.') }
 }
 function tokenRequest(form,fetchFile) {
     return request(base+'token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(form)},'A Microsoft não autorizou a sessão',fetchFile)
@@ -36,8 +36,9 @@ async function authorize(config,openExternal,fetchFile = fetch) {
     // Attach a rejection handler immediately, even if the browser fails to open.
     codePromise.catch(()=>{})
     const server = http.createServer((req,res)=>{
-        const url = new URL(req.url,'http://localhost')
-        if (req.method !== 'GET' || url.pathname !== '/aurorion' || !stateMatches(state,url.searchParams.get('state'))) {
+        let url
+        try { url = new URL(req.url,'http://localhost') } catch {res.writeHead(400);res.end();return}
+        if (req.headers.host !== 'localhost:'+server.address().port || req.method !== 'GET' || url.pathname !== '/aurorion' || !stateMatches(state,url.searchParams.get('state'))) {
             res.writeHead(400,{'Content-Type':'text/plain'});res.end('Solicitação inválida.');return
         }
         if (received) {res.writeHead(409);res.end();return}
@@ -66,6 +67,7 @@ async function minecraftSession(msToken,fetchFile = fetch) {
         Properties:{AuthMethod:'RPS',SiteName:'user.auth.xboxlive.com',RpsTicket:'d='+msToken},
         RelyingParty:'http://auth.xboxlive.com',TokenType:'JWT'
     },'Não foi possível entrar no Xbox Live')
+    if (!xbl?.Token) throw fail('Resposta Xbox Live incompleta.')
     const xsts = await post('https://xsts.auth.xboxlive.com/xsts/authorize',{
         Properties:{SandboxId:'RETAIL',UserTokens:[xbl.Token]},RelyingParty:'rp://api.minecraftservices.com/',TokenType:'JWT'
     },'Xbox não autorizou a conta; verifique perfil e permissões familiares')
@@ -74,19 +76,19 @@ async function minecraftSession(msToken,fetchFile = fetch) {
     const mc = await post('https://api.minecraftservices.com/authentication/login_with_xbox',{
         identityToken:'XBL3.0 x='+identity.uhs+';'+xsts.Token
     },'Minecraft não autorizou a aplicação ou a conta')
-    if (typeof mc.access_token !== 'string' || !Number.isFinite(mc.expires_in)) throw fail('Sessão Minecraft inválida.')
+    if (typeof mc.access_token !== 'string' || !Number.isFinite(mc.expires_in) || mc.expires_in <= 0) throw fail('Sessão Minecraft inválida.')
     const get = (endpoint,msg)=>request('https://api.minecraftservices.com/'+endpoint,{headers:{Authorization:'Bearer '+mc.access_token}},msg,fetchFile)
     const entitlements = await get('entitlements/mcstore','Não foi possível verificar a licença')
-    if (!entitlements.items?.some(item=>['game_minecraft','product_minecraft'].includes(item.name))) throw fail('A conta não possui licença Minecraft Java reconhecida.')
+    if (!Array.isArray(entitlements?.items) || !entitlements.items.some(item=>['game_minecraft','product_minecraft'].includes(item.name))) throw fail('A conta não possui licença Minecraft Java reconhecida.')
     const profile = await get('minecraft/profile','Perfil Minecraft Java não encontrado')
     if (!/^[a-f0-9]{32}$/i.test(profile.id) || !/^[A-Za-z0-9_]{1,16}$/.test(profile.name)) throw fail('Perfil Minecraft inválido.')
     return {uuid:profile.id,name:profile.name,accessToken:mc.access_token,expiresAt:Date.now()+mc.expires_in*1000,xuid:identity.xid || ''}
 }
 const vaultPath = appData=>path.join(appData,'Aurorion','microsoft-session.bin')
-async function login(config,appData,safeStorage,openExternal,fetchFile = fetch) {
+async function login(config,appData,safeStorage,openExternal,fetchFile = fetch, switchAccount = false) {
     if (!enabled(config)) throw fail('O login Microsoft não está disponível no momento.')
     let ms
-    if (safeStorage.isEncryptionAvailable()) {
+    if (!switchAccount && safeStorage.isEncryptionAvailable()) {
         let saved
         try {saved = JSON.parse(safeStorage.decryptString(await fs.readFile(vaultPath(appData))))} catch {}
         if (saved?.clientId === config.microsoftClientId && saved.refreshToken) {
@@ -100,6 +102,7 @@ async function login(config,appData,safeStorage,openExternal,fetchFile = fetch) 
     if (safeStorage.isEncryptionAvailable() && ms.refresh_token) {
         await writeAtomic(vaultPath(appData),safeStorage.encryptString(JSON.stringify({clientId:config.microsoftClientId,refreshToken:ms.refresh_token})))
     }
+    else if (switchAccount) await logout(appData)
     return session
 }
 async function logout(appData) {await fs.rm(vaultPath(appData),{force:true})}

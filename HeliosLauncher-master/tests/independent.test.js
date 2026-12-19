@@ -86,8 +86,10 @@ test('launch command rejects unauthenticated sessions and resolves RAM, classpat
     assert.throws(()=>direct.buildLaunchPlan(prepared,{...fake,expiresAt:0},config),/sessão/)
 })
 test('Microsoft gate requires approved configured client ID; PKCE challenge and state',()=>{
-    assert.equal(microsoft.enabled(config),false)
-    assert.equal(microsoft.enabled({...config,directLaunchEnabled:true}),false)
+    assert.equal(microsoft.enabled(config),true)
+    assert.equal(microsoft.enabled({...config,directLaunchEnabled:false}),false)
+    assert.equal(microsoft.enabled({...config,microsoftClientId:''}),false)
+    assert.equal(microsoft.enabled({...config,microsoftClientId:'invalid'}),false)
     const {verifier,challenge,state} = microsoft.pkce()
     assert.equal(crypto.createHash('sha256').update(verifier).digest('base64url'),challenge)
     assert.equal(microsoft.stateMatches(state,state),true)
@@ -121,4 +123,44 @@ test('performance presets adapt to RAM and preserve legacy manual choices',()=>{
     assert.equal(performance.validate({preset:'high'},total).ram,5120)
     assert.equal(performance.validate({ram:3584,lowGraphics:true},total).preset,'custom')
     assert.equal(performance.validate({ram:3584,lowGraphics:true},total).ram,3584)
+})
+test('login via loopback, refresh, account switch and local logout',async t=>{
+    const dir=await fixture(t)
+    let browsers=0,refreshes=0
+    const storage={isEncryptionAvailable:()=>true,encryptString:s=>Buffer.from(s),decryptString:b=>b.toString()}
+    const open=async url=>{
+        browsers++
+        const params=new URL(url).searchParams
+        assert.equal(params.get('client_id'),config.microsoftClientId)
+        assert.equal(params.get('code_challenge_method'),'S256')
+        const cb=new URL(params.get('redirect_uri'))
+        assert.equal(cb.hostname,'localhost')
+        assert.equal(cb.pathname,'/aurorion')
+        cb.searchParams.set('state','invalid')
+        assert.equal((await fetch(cb)).status,400)
+        cb.searchParams.set('state',params.get('state'))
+        cb.searchParams.set('code','test-only')
+        assert.equal((await fetch(cb)).status,200)
+    }
+    const mock=async(url,opts)=>{
+        if(url.endsWith('/token')){
+            if(opts.body.get('grant_type')==='refresh_token'){
+                assert.equal(opts.body.get('refresh_token'),'fake-refresh')
+                refreshes++
+            } else assert.equal(opts.body.get('code'),'test-only')
+            return Response.json({access_token:'fake-ms',refresh_token:'fake-refresh'})
+        }
+        if(url.endsWith('/authenticate'))return Response.json({Token:'mock-xbl'})
+        if(url.endsWith('/authorize'))return Response.json({Token:'mock-xsts',DisplayClaims:{xui:[{uhs:'fixture'}]}})
+        if(url.endsWith('/login_with_xbox'))return Response.json({access_token:'fixture-only-test-session',expires_in:3600})
+        if(url.endsWith('/mcstore'))return Response.json({items:[{name:'product_minecraft'}]})
+        return Response.json({id:'a'.repeat(32),name:'Player'+browsers})
+    }
+    const login=change=>microsoft.login(config,dir,storage,open,mock,change)
+    assert.equal((await login()).name,'Player1')
+    assert.equal((await login()).name,'Player1')
+    assert.equal(refreshes,1)
+    assert.equal((await login(true)).name,'Player2')
+    await microsoft.logout(dir)
+    assert.equal((await login()).name,'Player3')
 })

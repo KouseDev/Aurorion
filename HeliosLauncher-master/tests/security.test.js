@@ -48,7 +48,7 @@ test('static view keeps exact portal, CSP, modern controls and no inactive scrip
     assert.match(await fs.readFile(path.join(__dirname,"../app/assets/css/official.css"),"utf8"),/aurorion-cover.webp/)
     assert.match(html,/officialStartup\.js/)
     assert.doesNotMatch(html,/uicore\.js|uibinder\.js|scripts\/landing\.js|<div id="loadingContainer"/)
-    assert.equal(config.directLaunchEnabled,false)
+    assert.equal(config.directLaunchEnabled,true)
     assert.deepEqual(Object.keys(pkg.dependencies),['adm-zip'])
 })
 test('Java extraction preserves valid files and rejects reserved windows paths',async()=>{

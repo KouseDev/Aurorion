@@ -18,3 +18,8 @@ html[data-reduce-motion] *,html[data-reduce-motion] *::before,html[data-reduce-m
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:1050px){.app-shell{grid-template-columns:145px minmax(0,1fr)}.sidebar{padding-left:8px;padding-right:8px}.nav-button{gap:7px;font-size:12px}.workspace{padding:18px}.home-grid{gap:13px;grid-template-columns:minmax(0,1fr) 235px}.panel{padding:15px}.settings-grid{gap:12px}.settings-grid .panel{padding:15px}.portal-links{gap:6px}.portal-links a,.portal-links button{padding:9px 10px}.aurorion-hero{left:20px}.field{font-size:12px}.field select{min-width:100px}}
 @media(max-height:640px){.workspace{padding:17px}.page-heading{margin-bottom:12px}.tabs{margin-bottom:13px;padding-bottom:8px}.settings-grid .panel{padding:15px}.maintenance{margin-top:12px}.settings-footer{margin-top:11px}.aurorion-hero{bottom:17px}.panel h2{margin-bottom:10px}}
+
+.account{-webkit-app-region:no-drag;background:none;border:1px solid transparent;border-radius:7px;padding:4px 9px;color:var(--accent-text)}
+.account:hover{background:var(--surface2);border-color:var(--border)}
+#accountDialog{width:min(460px,90vw)}
+#accountFeedback{line-height:1.55;margin:12px 0 22px;color:var(--muted)}

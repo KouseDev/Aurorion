@@ -28,17 +28,13 @@ npm ci
 npm run dist:win
 ```
 
-O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.5.1.exe`. A build de prévia não possui assinatura digital; o caminho de assinatura verificada está preparado separadamente. Não há publicação automática nem mecanismo de atualização ativo. Veja [assinatura de código Windows](docs/WINDOWS-SIGNING.md).
+O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.6.0.exe`. A build de prévia não possui assinatura digital; o caminho de assinatura verificada está preparado separadamente. Não há publicação automática nem mecanismo de atualização ativo. Veja [assinatura de código Windows](docs/WINDOWS-SIGNING.md).
 
-## Como jogar (modo auxiliar automático)
+## Como jogar na prévia 0.6.0 (Windows x64)
 
-O Aurorion não solicita senha ou token. O login e a execução são feitos no Minecraft Launcher oficial.
-
-1. Em um PC que nunca usou o Minecraft Launcher oficial, instale-o e abra-o uma vez, entre na conta e feche-o. Não crie perfil manualmente.
-2. Clique em **Jogar** no Aurorion, com o jogo e o Minecraft Launcher fechados.
-3. O Aurorion prepara automaticamente o JDK 21 x64 Temurin em uma pasta privada, valida o SHA-256 publicado pela Adoptium, e baixa e verifica o instalador NeoForge 21.1.250. O instalador oficial prepara o Minecraft 1.21.1 e as bibliotecas.
-4. Prepara um perfil Aurorion no arquivo de instalações existente, com pasta isolada %APPDATA%/Aurorion/game, Java privado, AutoModpack verificado e o servidor pré-cadastrado. Não altera perfis não relacionados nem acessa arquivos de contas.
-5. Quando terminar, abre o Minecraft Launcher oficial. Selecione Aurorion, clique em Jogar e escolha Aurorion no Multiplayer. Aceite a sincronização do AutoModpack; confirme a impressão digital com a administração do servidor e reinicie o jogo quando solicitado.
+1. Clique em Entrar com Microsoft ou em Jogar → Entrar e jogar. A sessão local será renovada quando disponível. Para escolher outra conta, clique em Trocar de conta.
+2. Conclua o login no navegador. O aplicativo verifica a licença e o perfil Java antes de preparar o jogo. Em Configurações, use Remover login local para apagar o acesso salvo.
+3. Aguarde a preparação do Java 21, Minecraft e NeoForge. Confirme a impressão digital do AutoModpack com a administração do servidor e reinicie o jogo pelo Aurorion quando solicitado.
 
 A instalação do AutoModpack não substitui arquivos existentes nem remove mods. Se houver outra versão com nome de AutoModpack ou o JAR existente estiver inválido, mova-o para um backup antes de tentar novamente. Para a primeira sincronização, prefira um perfil isolado e vazio. Em caso de falha de rede, clique novamente em Jogar após verificar a conexão. O download será validado ao tentar novamente.
 
@@ -80,7 +76,7 @@ Em **Configurações → Personalizar**, escolha um fundo JPG, PNG ou WebP está
 
 ### Verificação do instalador
 
-O instalador de testes ainda não é assinado digitalmente. Isso pode provocar avisos de reputação do Windows; não conclua que uma detecção de malware é um falso positivo. Mantenha o antivírus ativado. A compilação publica um arquivo de SHA-256 ao lado do EXE; para comparar no PowerShell, execute `Get-FileHash .\Aurorion-Launcher-setup-0.5.1.exe -Algorithm SHA256` e confira o resultado com o arquivo .sha256. O hash verifica a integridade da cópia, não comprova ausência de malware ou identidade do editor.
+O instalador de testes ainda não é assinado digitalmente. Isso pode provocar avisos de reputação do Windows; não conclua que uma detecção de malware é um falso positivo. Mantenha o antivírus ativado. A compilação publica um arquivo de SHA-256 ao lado do EXE; para comparar no PowerShell, execute `Get-FileHash .\Aurorion-Launcher-setup-0.6.0.exe -Algorithm SHA256` e confira o resultado com o arquivo .sha256. O hash verifica a integridade da cópia, não comprova ausência de malware ou identidade do editor.
 
 Se houver bloqueio, consulte o Histórico de proteção em Segurança do Windows, anote o nome da detecção e o arquivo afetado, e solicite uma análise pelo [portal de envio de arquivos da Microsoft](https://www.microsoft.com/en-us/wdsi/filesubmission). Não crie exclusões nem desative a proteção. A assinatura digital e o processo de distribuição confiável continuam pendentes.
 
@@ -94,17 +90,16 @@ Downloads gerenciados pelo Aurorion são escritos em disco, validados por tamanh
 
 **Verificar e reparar** verifica a instalação independente, substitui arquivos oficiais danificados ou ausentes e guarda uma cópia de um JAR AutoModpack da versão esperada se estiver danificado. A operação não remove mundos, mods não gerenciados nem altera a instalação compartilhada do Minecraft Launcher oficial. O AutoModpack ainda é responsável pela sincronização dos mods do servidor. A primeira verificação pode precisar baixar vários GB.
 
-O modo auxiliar permanece como padrão; a RAM é aplicada automaticamente ao perfil Aurorion. A procura do launcher oficial considera o identificador da Microsoft Store e o menu Iniciar; a abertura ainda pode falhar dependendo da instalação. Abra manualmente quando a abertura falhar. Programas Java não relacionados deixam de bloquear a preparação; o Java privado do Aurorion continua protegido contra alterações durante uso. Na 0.4.3, existe uma opção separada para encerrar o Aurorion depois de solicitar a abertura do launcher oficial; fechar após iniciar o jogo é reservado ao motor direto.
 
-Em **Configurações → Verificar e reparar**, teste a instalação independente: não requer a instalação do Minecraft Launcher. Ela usa %APPDATA%/Aurorion/minecraft para manifestos, bibliotecas, Minecraft, NeoForge e recursos oficiais; %APPDATA%/Aurorion/runtime para Java; %APPDATA%/Aurorion/game para mods, opções e servidor. O jogo isolado é compartilhado entre os modos, sem copiar credenciais da instalação oficial. Preparar pela primeira vez consome vários GB adicionais, e o jogo não é lançado até a autenticação estar disponível. O AutoModpack continua responsável pela sincronização real no servidor.
+Em **Configurações → Verificar e reparar**, teste a instalação independente: não requer a instalação do Minecraft Launcher. Ela usa %APPDATA%/Aurorion/minecraft para manifestos, bibliotecas, Minecraft, NeoForge e recursos oficiais; %APPDATA%/Aurorion/runtime para Java; %APPDATA%/Aurorion/game para mods, opções e servidor. O jogo isolado é compartilhado entre os modos, sem copiar credenciais da instalação oficial. Preparar pela primeira vez consome vários GB adicionais, e a reparação não inicia o jogo. O AutoModpack continua responsável pela sincronização real no servidor.
 
 O botão **Diagnóstico** abre %APPDATA%/Aurorion/diagnostics.log com etapas e códigos de erro, sem senhas, tokens, comandos de execução ou respostas de autenticação. Para erros do jogo, consulte game/logs/latest.log e game/crash-reports, revisando informações pessoais antes de compartilhar.
 
-### Login próprio e ativação futura
+### Login próprio na prévia
 
 A implementação de autenticação usa navegador padrão, OAuth 2.0 Authorization Code + PKCE e callback de loopback, troca Xbox Live/XSTS/Minecraft, consulta de licença e perfil. O refresh token, quando disponível, é cifrado pelo Electron safeStorage no Windows. Nenhum token é enviado ao renderer. A opção de remover o login apaga a sessão local. A execução usa Java diretamente com RAM limitada e Quick Play no servidor; o launcher poderá fechar depois de confirmar a criação e sobrevida inicial do processo (não significa conexão ao servidor confirmada). O Minecraft precisa receber um token legítimo nos argumentos da aplicação, como em outros launchers.
 
-Para habilitar após aprovação:
+Configuração do desenvolvedor (já habilitada nesta branch):
 - Registrar aplicativo Microsoft Entra público de desktop que aceite contas Microsoft pessoais.
 - Configurar URI de redirecionamento **http://localhost/aurorion** como aplicativo móvel/desktop, sem segredo de cliente. A porta é selecionada dinamicamente pela aplicação.
 - Obter aprovação explícita de acesso às APIs de jogos Minecraft Java. Um Client ID por si só não é autorização. [Registro Microsoft](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app) · [Processo de revisão Minecraft](https://help.minecraft.net/hc/en-us/articles/16254801392141-New-Java-Edition-Game-Service-API-Review-or-Application-Process).

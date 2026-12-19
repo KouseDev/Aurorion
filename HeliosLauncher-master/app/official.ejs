@@ -7,15 +7,15 @@
     <title>Aurorion Launcher</title>
     <link rel="stylesheet" href="assets/css/official.css">
 </head>
-<body data-launch-mode="official">
+<body data-launch-mode="official" data-direct="<%= aurorion.directLaunchEnabled %>">
 <div id="main" class="app-shell">
     <div class="brand"><img src="assets/images/aurorion-logo.png" alt="Logo Aurorion"><strong>Aurorion</strong></div>
     <header class="topbar">
         <span class="window-title">Aurorion Launcher</span>
-        <div class="account">
+        <button type="button" class="account" id="accountButton" disabled>
             <span class="account-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></span>
-            <span id="user_text">Login pelo Minecraft Launcher</span>
-        </div>
+            <span id="user_text">Entrar com Microsoft</span>
+        </button>
         <div class="window-controls">
             <button type="button" class="fMb" aria-label="Minimizar" title="Minimizar">−</button>
             <button type="button" class="fRb" aria-label="Maximizar ou restaurar" title="Maximizar ou restaurar">□</button>
@@ -81,6 +81,7 @@
                 <a class="secondary" href="<%= aurorion.eventsUrl %>">Abrir página oficial de eventos ↗</a>
             </div>
             <div id="aurorionHistorySection" data-news-pane="history" class="article-list" hidden>
+                <article class="panel"><h2>0.6.0 · Conta Microsoft</h2><p>Entre pelo navegador e inicie o Minecraft diretamente pelo Aurorion.</p></article>
                 <article class="panel"><h2>0.5.1 · Preparação para Microsoft Store</h2><p>Empacotamento MSIX separado do instalador tradicional.</p></article>
                 <article class="panel"><h2>0.5.0 · Nova interface</h2><p>Navegação lateral, configurações organizadas e área de eventos independente.</p></article>
                 <article class="panel"><h2>0.4.3 · Personalização e praticidade</h2><p>Galeria de fundos, novidades, status, resolução, tela cheia e armazenamento.</p></article>
@@ -171,6 +172,15 @@
         </section>
     </main>
 </div>
+<dialog id="accountDialog" aria-labelledby="accountTitle">
+    <div class="panel-heading"><h2 id="accountTitle">Conta Minecraft</h2></div>
+    <p id="accountFeedback" role="status" aria-live="polite"></p>
+    <div class="dialog-footer">
+        <button type="button" class="secondary" id="accountClose">Voltar</button>
+        <button type="button" class="secondary" id="accountSwitch">Trocar de conta</button>
+        <button type="button" class="primary" id="accountLogin">Entrar com Microsoft</button>
+    </div>
+</dialog>
 <dialog id="aurorionSetupDialog" aria-labelledby="aurorionSetupTitle">
     <div class="panel-heading"><h2 id="aurorionSetupTitle">Preparando sua jornada</h2><button id="aurorionSetupClose" class="secondary" type="button" aria-label="Fechar">×</button></div>
     <p id="aurorionSetupFeedback" role="status" aria-live="polite">Verificando a instalação...</p>

@@ -17,7 +17,7 @@
     "modules": []
   },
   "discordUrl": "https://discord.gg/63VTffYqby",
-  "microsoftClientId": "",
+  "microsoftClientId": "432e69f7-239e-4c38-bb79-421140be9924",
   "distributionReady": false,
   "autoUpdatesEnabled": false,
   "launchMode": "official",
@@ -39,5 +39,5 @@
     "size": 6972109,
     "sha256": "0e47a91ba2139a8db4bf7627af081f7b5789b508bb039ee8dea1272b79693d60"
   },
-  "directLaunchEnabled": false
+  "directLaunchEnabled": true
 }

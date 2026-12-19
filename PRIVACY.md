@@ -1,6 +1,6 @@
 # Privacy policy / Política de privacidade
 
-**Last updated / Atualização: 2026-12-16 — versions 0.4.2–0.5.1 previews**
+**Last updated / Atualização: 2026-12-18 — versions 0.4.2–0.6.0 previews**
 
 ## English
 
@@ -10,7 +10,7 @@
 
 **Connections.** The launcher periodically queries the Aurorion Minecraft server to display availability and online player counts. When preparing or repairing the game, it contacts the relevant distribution servers, including Minecraft/Mojang, NeoForge, Eclipse Adoptium and Modrinth; their operators can receive IP addresses and standard network request information. Links to Aurorion, its wiki, events and Discord open in the system browser. The official Minecraft Launcher, game and AutoModpack may make their own network connections. The launcher does not send diagnostic logs or custom wallpapers to a launcher-operated telemetry service, and automatic app updates are disabled in this preview.
 
-**Accounts.** The current preview does not request or store Microsoft account credentials or tokens; sign-in is performed through the official Minecraft Launcher. Direct authentication is disabled. Any future independent sign-in will require the applicable API authorization, testing and an updated public privacy policy before distribution.
+**Accounts (0.6.0).** Sign-in opens Microsoft in your browser. Microsoft, Xbox and Minecraft services process authentication, game access and profile requests. The launcher displays your player name and passes the Minecraft access token to the game as a process argument. When available, a refresh token is encrypted locally with Windows protection in %APPDATA%/Aurorion/microsoft-session.bin until replaced or removed. Use Settings → Remover login local before uninstalling. This does not sign out your browser.
 
 **Contact.** Questions about this launcher can be submitted via [GitHub Issues](https://github.com/KouseDev/Aurorion/issues). Do not post private information, credentials or unredacted logs publicly.
 
@@ -28,7 +28,7 @@
 
 **Conexões.** O launcher consulta periodicamente o servidor Aurorion para obter a situação e a contagem de jogadores. Durante a preparação ou reparação, consulta os serviços necessários para baixar arquivos oficiais (incluindo Minecraft/Mojang, NeoForge, Eclipse Adoptium e Modrinth), cujos operadores podem receber o IP e informações normais da conexão. Links externos abrem no navegador padrão. O Minecraft Launcher, o jogo e o AutoModpack podem realizar conexões próprias. Não há serviço de telemetria do launcher para envio de diagnósticos ou imagens personalizadas nesta prévia; as atualizações automáticas também estão desabilitadas.
 
-**Contas.** A versão atual não solicita nem armazena credenciais ou tokens de contas Microsoft. O login é realizado pelo Minecraft Launcher oficial. A autenticação direta está desabilitada; sua eventual ativação exigirá autorização das APIs aplicáveis, testes e atualização desta política antes da distribuição.
+**Contas (0.6.0).** O login abre a Microsoft no navegador. Microsoft, Xbox e Minecraft processam autenticação, licença e perfil. O Aurorion exibe seu nome de jogador e fornece o token Minecraft ao jogo como argumento de processo. Quando disponível, o token de renovação é cifrado localmente pelo Windows em %APPDATA%/Aurorion/microsoft-session.bin até ser substituído ou removido. Use Configurações → Remover login local antes de desinstalar. Isso mantém o login do navegador.
 
 **Contato.** Utilize as [Issues do GitHub](https://github.com/KouseDev/Aurorion/issues) para dúvidas sobre o launcher, sem enviar dados pessoais, credenciais ou logs não revisados em público.
 

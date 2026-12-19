@@ -8,7 +8,7 @@ const { getDirectories, installerUrl, detectNeoForge, getStatus, openModsFolder,
 
 test('modo auxiliar não depende de conta Microsoft nem manifesto Helios', () => {
     assert.equal(config.launchMode, 'official')
-    assert.equal(config.microsoftClientId, '')
+    assert.equal(require('../app/assets/js/microsoftLogin').enabled({...config,directLaunchEnabled:false}),false)
     assert.equal(config.distributionReady, false)
     assert.equal(installerUrl(config.server.neoForgeVersion), 'https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.250/neoforge-21.1.250-installer.jar')
     assert.throws(() => installerUrl('../wrong'))

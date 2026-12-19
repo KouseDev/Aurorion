@@ -10,8 +10,48 @@ const setupDownload = setupDialog.querySelector('[data-setup-action="download-mi
 const setupSteps = Array.from(setupDialog.querySelectorAll('[data-step]'))
 let setupBusy = false
 let setupAction = 'prepare-launch'
-let directAvailable = false
-window.aurorion.getPerformance().then(result => { directAvailable = result.directEnabled }).catch(()=>{})
+let directAvailable = document.body.dataset.direct === 'true'
+let playerName = null
+let playAfterLogin = false
+const accountButton = document.getElementById('accountButton')
+const accountDialog = document.getElementById('accountDialog')
+const accountFeedback = document.getElementById('accountFeedback')
+const accountLogin = document.getElementById('accountLogin')
+const accountSwitch = document.getElementById('accountSwitch')
+const accountClose = document.getElementById('accountClose')
+function updateAccount(name) {
+    playerName = name || null
+    accountButton.disabled = !directAvailable
+    document.getElementById('user_text').textContent = directAvailable ? playerName || 'Entrar com Microsoft' : 'Login pelo Minecraft Launcher'
+}
+window.aurorion.getPerformance().then(result => {
+    directAvailable = result.directEnabled
+    updateAccount(result.name)
+}).catch(()=>updateAccount(null))
+function openAccount(play) {
+    playAfterLogin = play
+    accountFeedback.textContent = playerName ? 'Perfil Minecraft Java: '+playerName : 'Use uma conta com acesso ao Minecraft Java. O Aurorion tentará renovar o login salvo ou abrirá seu navegador.'
+    accountLogin.hidden = !!playerName
+    accountLogin.textContent = play ? 'Entrar e jogar' : 'Entrar com Microsoft'
+    accountDialog.showModal()
+}
+accountButton.addEventListener('click',()=>openAccount(false))
+accountClose.addEventListener('click',()=>accountDialog.close())
+accountDialog.addEventListener('cancel',event=>{if(accountLogin.disabled)event.preventDefault()})
+async function connectAccount(switchUser) {
+    accountLogin.disabled = accountSwitch.disabled = accountClose.disabled = true
+    accountFeedback.textContent = 'Verificando sua conta… Se o navegador abrir, conclua o login por lá.'
+    try {
+        const result = await window.aurorion.action(switchUser?'switch-direct':'login-direct')
+        if (!result.ok) {accountFeedback.textContent=result.message;return}
+        updateAccount(result.name)
+        accountDialog.close()
+        if (playAfterLogin) await showOfficialSetup(true)
+    } catch {accountFeedback.textContent='Não foi possível entrar. Tente novamente.'}
+    finally {accountLogin.disabled = accountSwitch.disabled = accountClose.disabled = false}
+}
+accountLogin.addEventListener('click',()=>connectAccount(false))
+accountSwitch.addEventListener('click',()=>connectAccount(true))
 
 const formatBytes=value=>{
     if(value>=1024**3)return (value/1024**3).toFixed(2).replace('.',',')+' GB'
@@ -49,6 +89,7 @@ async function startPreparation() {
     renderProgress({ stage: 0, message: 'Verificando a instalação...', percent: null })
     try {
         const result = await window.aurorion.action(setupAction)
+        if(result.name) updateAccount(result.name)
         setupFeedback.textContent = result.message
         setupFeedback.dataset.error = result.ok ? 'false' : 'true'
         setupDialog.dataset.state = result.ok ? 'ready' : 'error'
@@ -75,6 +116,7 @@ async function startPreparation() {
     }
 }
 async function showOfficialSetup(independent = false, repair = false) {
+    if (!repair && directAvailable && !playerName) return openAccount(true)
     independent = independent || directAvailable
     setupAction = repair?'repair-game':independent?'prepare-independent':'prepare-launch'
     setupSteps[0].lastChild.textContent = independent ? ' Instalação' : ' Minecraft Launcher'
@@ -161,7 +203,7 @@ async function loadSettings(){
         document.getElementById('aurorionCloseOfficialOption').hidden=result.directEnabled
         document.getElementById('aurorionCloseAfterOption').hidden=!result.directEnabled
         logoutButton.hidden=!result.directEnabled
-        document.getElementById('user_text').textContent=result.directEnabled?'Conta Microsoft':'Login pelo Minecraft Launcher'
+        updateAccount(result.name)
         applyPerformance(result.settings)
         settingsLoaded=true
         perfFeedback.textContent=''
@@ -190,7 +232,7 @@ for(const button of repairButtons)button.addEventListener('click',async()=>{if(a
 document.getElementById('aurorionOpenStorage').addEventListener('click',()=>window.aurorionUI.settingsTab('storage'))
 async function localAction(button,action){
     button.disabled=true
-    try{const result=await window.aurorion.action(action);perfFeedback.textContent=result.message}
+    try{const result=await window.aurorion.action(action);perfFeedback.textContent=result.message;if(result.ok && action==='logout-direct')updateAccount(null)}
     catch{perfFeedback.textContent='Não foi possível concluir a ação.'}
     finally{button.disabled=false}
 }

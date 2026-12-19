@@ -69,9 +69,21 @@ ipcMain.handle('aurorion:external-link', async (event, url) => {
     await shell.openExternal(url)
 })
 
+let currentSession = null
+let signingIn = null
+function accountName() {
+    return currentSession?.expiresAt > Date.now()+60000 ? currentSession.name : null
+}
+async function signIn(appData, switchAccount = false) {
+    if (!switchAccount && accountName()) return currentSession
+    const next = await microsoft.login(aurorion,appData,safeStorage,url=>shell.openExternal(url),fetch,switchAccount)
+    currentSession = next
+    return next
+}
 let preparation = null
 let closeAfterGameAllowed = false
 function prepareOnce(event, independent = false, repair = false) {
+    if (signingIn) return {ok:false,message:'Aguarde o login.'}
     if (!preparation) {
         closeAfterGameAllowed = false
         const appData = app.getPath('appData')
@@ -95,12 +107,12 @@ function prepareOnce(event, independent = false, repair = false) {
                         return {ok:true, independent:true, message:repair?'Verificação e reparação concluídas.':'Arquivos verificados com sucesso.'}
                     }
                     report({stage:6,message:'Autenticando sua conta Microsoft pelo navegador...',percent:null})
-                    const session = await microsoft.login(aurorion, appData, safeStorage, url => shell.openExternal(url))
+                    const session = await signIn(appData)
                     const plan = directGame.buildLaunchPlan(prepared,session,aurorion)
                     const pid = await directGame.spawnGame(plan)
                     await diagnostics.record(appData,'game-started','PID '+pid)
                     closeAfterGameAllowed = settings.closeAfterLaunch
-                    return {ok:true, independent:true, close:settings.closeAfterLaunch,message:'Minecraft iniciou. Boa jornada!'}
+                    return {ok:true, name:session.name, independent:true, close:settings.closeAfterLaunch,message:'Minecraft iniciou. Boa jornada!'}
                 }
                 const result = await prepareGame(appData, aurorion, report, {settings})
                 if (!result.ok) {await diagnostics.record(appData,'official-needs-initialization');return result}
@@ -134,9 +146,22 @@ ipcMain.handle('aurorion:official-action', async (event, action) => {
             const error = await shell.openPath(diagnostics.file(appData))
             return {ok:!error,message:error?'Não foi possível abrir o diagnóstico.':'Diagnóstico aberto.'}
         }
+        case 'login-direct':
+        case 'switch-direct':
+            if (process.platform !== 'win32' || !microsoft.enabled(aurorion)) return {ok:false,message:'Login indisponível.'}
+            if (preparation || signingIn) return {ok:false,message:'Aguarde a operação atual.'}
+            try {
+                signingIn = signIn(appData,action === 'switch-direct')
+                const {name} = await signingIn
+                return {ok:true,name}
+            } catch (error) {
+                return {ok:false,message:error instanceof PreparationError ? error.message : 'Não foi possível entrar. Verifique o navegador e tente novamente.'}
+            } finally { signingIn = null }
         case 'logout-direct':
+            if (signingIn) return {ok:false,message:'Aguarde o login.'}
             if (preparation) return {ok:false,message:'Aguarde o término da preparação.'}
             await microsoft.logout(appData)
+            currentSession = null
             return {ok:true,message:'Sessão local removida.'}
         case 'close-after-game':
             // Close only after an accepted launcher-open request or successful direct launch (explicit setting).
@@ -179,7 +204,7 @@ ipcMain.handle('aurorion:official-action', async (event, action) => {
 
 ipcMain.handle('aurorion:performance-get', async event => {
     assertOfficialSender(event)
-    return {settings:await performance.read(app.getPath('appData')),limits:performance.limits(),directEnabled:microsoft.enabled(aurorion)}
+    return {settings:await performance.read(app.getPath('appData')),limits:performance.limits(),name:accountName(),directEnabled:microsoft.enabled(aurorion)}
 })
 ipcMain.handle('aurorion:performance-save', async (event,input) => {
     assertOfficialSender(event)

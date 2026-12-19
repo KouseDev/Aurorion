@@ -16,13 +16,15 @@ The installer is a testing preview, not a stable or digitally signed release. Ke
 
 ## Development preview / Prévia de desenvolvimento
 
+**0.6.0 test branch** — Direct Microsoft login and Minecraft launch are enabled for Windows x64 testing. See [test instructions](HeliosLauncher-master/README.md). Real-account testing is pending.
+
 Version **0.5.1** adds a separate Windows MSIX packaging path for a possible future Microsoft Store submission; the traditional NSIS installer remains available and unsigned. The development package uses a test identity, is not a published Store app, and must not be submitted or distributed as a trusted installer. See [Store preparation](HeliosLauncher-master/docs/MICROSOFT-STORE.md). Version **0.5.0** introduced a compact sidebar, a clean home screen with server status and community links, independent news and events tabs, a dedicated appearance page, organized settings (including RAM and managed download concurrency), and the existing static wallpaper gallery. Windows test builds are available via [GitHub Actions](https://github.com/KouseDev/Aurorion/actions/workflows/build-windows.yml) once CI succeeds. The last published release remains 0.4.2 until a newer preview is reviewed and published.
 
 ## Features / Recursos
 
 - Minecraft 1.21.1, NeoForge 21.1.250, Java 21 and AutoModpack 5.0.0-rc.7.
 - Automatic preparation of an isolated game installation, server status, repair, appearance and memory settings.
-- Microsoft account authentication and launch currently use the official Minecraft Launcher. Independent Minecraft authentication and launch remain disabled pending Minecraft API approval and real-world testing.
+- Sign in using the system browser. Minecraft Java access and a valid profile are required.
 - No automatic updates or launcher telemetry are enabled in this preview.
 
 ## Source and security / Código e segurança

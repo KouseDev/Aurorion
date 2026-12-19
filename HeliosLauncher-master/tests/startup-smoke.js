@@ -38,7 +38,7 @@ exports.attach = (window, app) => {
                     main: visible('main') && visible('landingContainer'),
                     spinner: visible('loadingContainer'),
                     ready, enabled,
-                    setup: !!document.getElementById('aurorionSetupDialog')?.open,
+                    setup: !!document.getElementById('accountDialog')?.open,
                     isolated: typeof require === 'undefined'
                 }
             })()`)
@@ -72,30 +72,22 @@ exports.attach = (window, app) => {
                 return { width: picture.naturalWidth, height: picture.naturalHeight, applied: bg.includes('aurorion-cover.webp') }
             })()`)
             assert.deepEqual(image, { width: 797, height: 448, applied: true })
-            // A clean computer should show the first-run official launcher instructions,
-            // never download files or create a profile before the launcher initializes.
-            const firstRun = await window.webContents.executeJavaScript(`(async () => {
-                const dialog = document.getElementById('aurorionSetupDialog')
-                const until = Date.now() + 6000
-                while (dialog.dataset.state === 'working' && Date.now() < until) await new Promise(r => setTimeout(r, 50))
+            // Exercise the login prompt without real OAuth or game downloads.
+            const firstRun = await window.webContents.executeJavaScript(`(() => {
+                const dialog = document.getElementById('accountDialog')
                 return {
-                    state: dialog.dataset.state,
-                    openButton: !dialog.querySelector('[data-setup-action="official-launcher"]').hidden,
-                    retry: !dialog.querySelector('[data-setup-action="prepare-launch"]').hidden,
-                    text: document.getElementById('aurorionSetupFeedback').textContent,
+                    open:dialog.open, label:document.getElementById('accountLogin').textContent,
+                    setup:document.getElementById('aurorionSetupDialog').open
                 }
             })()`)
-            assert.equal(firstRun.state, 'error')
-            assert.equal(firstRun.openButton, true)
-            assert.equal(firstRun.retry, true)
-            assert.match(firstRun.text, /Não precisa criar o perfil/)
+            assert.deepEqual(firstRun,{open:true,label:'Entrar e jogar',setup:false})
             // Verify the actual IPC bridge and local setup status, without downloading anything.
             const status = await window.webContents.executeJavaScript('window.aurorion.status()')
             assert.equal(status.supported, true)
             assert.equal(typeof status.installed, 'boolean')
             assert.equal(typeof status.gameDirectory, 'string')
-            await window.webContents.executeJavaScript("document.getElementById('aurorionSetupClose').click()")
-            assert.equal(await window.webContents.executeJavaScript("document.getElementById('aurorionSetupDialog').open"), false)
+            await window.webContents.executeJavaScript("document.getElementById('accountClose').click()")
+            assert.equal(await window.webContents.executeJavaScript("document.getElementById('accountDialog').open"), false)
             const settings = await window.webContents.executeJavaScript(`(async () => {
                 document.getElementById('aurorionOpenSettings').click()
                 const dialog = document.getElementById('aurorionPerformancePage')
@@ -112,9 +104,9 @@ exports.attach = (window, app) => {
             })()`)
             assert.equal(settings.open,true)
             assert.equal(settings.ram,settings.expected)
-            assert.equal(settings.direct,false)
+            assert.equal(settings.direct,true)
             assert.equal(settings.verify,'Verificar e reparar')
-            assert.equal(settings.closeHidden,true)
+            assert.equal(settings.closeHidden,false)
             assert.equal(settings.disclaimer,false)
             assert.equal(settings.preset,'balanced')
             assert.deepEqual(settings.presets,['light','balanced','high','custom'])
