@@ -28,7 +28,7 @@ npm ci
 npm run dist:win
 ```
 
-O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.6.0.exe`. A build de prévia não possui assinatura digital; o caminho de assinatura verificada está preparado separadamente. Não há publicação automática nem mecanismo de atualização ativo. Veja [assinatura de código Windows](docs/WINDOWS-SIGNING.md).
+O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.6.1.exe`. A build de prévia não possui assinatura digital; o caminho de assinatura verificada está preparado separadamente. Não há publicação automática nem mecanismo de atualização ativo. Veja [assinatura de código Windows](docs/WINDOWS-SIGNING.md).
 
 ## Como jogar na prévia 0.6.0 (Windows x64)
 
@@ -36,7 +36,7 @@ O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.6.0.exe`. A build de pr
 2. Conclua o login no navegador. O aplicativo verifica a licença e o perfil Java antes de preparar o jogo. Em Configurações, use Remover login local para apagar o acesso salvo.
 3. Aguarde a preparação do Java 21, Minecraft e NeoForge. Confirme a impressão digital do AutoModpack com a administração do servidor e reinicie o jogo pelo Aurorion quando solicitado.
 
-A instalação do AutoModpack não substitui arquivos existentes nem remove mods. Se houver outra versão com nome de AutoModpack ou o JAR existente estiver inválido, mova-o para um backup antes de tentar novamente. Para a primeira sincronização, prefira um perfil isolado e vazio. Em caso de falha de rede, clique novamente em Jogar após verificar a conexão. O download será validado ao tentar novamente.
+Ao jogar ou reparar, o Aurorion identifica o AutoModpack nos metadados dos JARs em %APPDATA%/Aurorion/game/mods. Uma cópia local identificada é preservada, mesmo renomeada. Use apenas mods de origem confiável para NeoForge 1.21.1. Se houver duas cópias, desative uma com a extensão .jar.disabled. Sem cópia reconhecida nem conflito, o launcher baixa a versão padrão com SHA-256.
 
 Versão fixada: [AutoModpack 5.0.0-rc.7 no Modrinth](https://modrinth.com/mod/automodpack/version/5.0.0-rc.7) · [release upstream](https://github.com/Skidamek/AutoModpack/releases/tag/v5.0.0-rc.7). A versão oficial é distribuída sob LGPL-3.0-or-later; não armazenamos o JAR no repositório.
 
@@ -76,7 +76,7 @@ Em **Configurações → Personalizar**, escolha um fundo JPG, PNG ou WebP está
 
 ### Verificação do instalador
 
-O instalador de testes ainda não é assinado digitalmente. Isso pode provocar avisos de reputação do Windows; não conclua que uma detecção de malware é um falso positivo. Mantenha o antivírus ativado. A compilação publica um arquivo de SHA-256 ao lado do EXE; para comparar no PowerShell, execute `Get-FileHash .\Aurorion-Launcher-setup-0.6.0.exe -Algorithm SHA256` e confira o resultado com o arquivo .sha256. O hash verifica a integridade da cópia, não comprova ausência de malware ou identidade do editor.
+O instalador de testes ainda não é assinado digitalmente. Isso pode provocar avisos de reputação do Windows; não conclua que uma detecção de malware é um falso positivo. Mantenha o antivírus ativado. A compilação publica um arquivo de SHA-256 ao lado do EXE; para comparar no PowerShell, execute `Get-FileHash .\Aurorion-Launcher-setup-0.6.1.exe -Algorithm SHA256` e confira o resultado com o arquivo .sha256. O hash verifica a integridade da cópia, não comprova ausência de malware ou identidade do editor.
 
 Se houver bloqueio, consulte o Histórico de proteção em Segurança do Windows, anote o nome da detecção e o arquivo afetado, e solicite uma análise pelo [portal de envio de arquivos da Microsoft](https://www.microsoft.com/en-us/wdsi/filesubmission). Não crie exclusões nem desative a proteção. A assinatura digital e o processo de distribuição confiável continuam pendentes.
 

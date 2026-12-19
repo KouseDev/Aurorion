@@ -21,7 +21,7 @@ test('Store manifest escapes identity, marks Win32 full trust without elevation,
     assert.match(text,/Name="Example\.Aurorion"/)
     assert.match(text,/Publisher="CN=01234567-89ab-cdef-0123-456789abcdef"/)
     assert.match(text,/Example &amp; Co/)
-    assert.match(text,/Version="1\.6\.0\.0" ProcessorArchitecture="x64"/)
+    assert.match(text,/Version="1\.6\.1\.0" ProcessorArchitecture="x64"/)
     assert.match(text,/uap10:RuntimeBehavior="win32App" uap10:TrustLevel="mediumIL"/)
     assert.match(text,/rescap:Capability Name="runFullTrust"/)
     assert.doesNotMatch(text,/allowElevation|windows\.service|unvirtualizedResources/)

@@ -22,31 +22,83 @@ function validateSpec(spec) {
     }
 }
 
-async function status(modsDir, spec) {
+// Mod identity is not proof of origin. Never load executable code to inspect a mod.
+const {inflateRawSync}=require('node:zlib')
+const cacheEntries=new Map()
+function metadata(zip,name) {
+    const entry=zip.getEntry(name)
+    if(!entry || entry.header.size>512*1024 || entry.header.compressedSize>1024*1024)return ''
+    const raw=entry.getCompressedData()
+    const data=entry.header.method===8 ? inflateRawSync(raw,{maxOutputLength:512*1024}) :
+        entry.header.method===0 ? raw : null
+    return data?.length===entry.header.size ? data.toString('utf8') : ''
+}
+async function identify(file,info,spec) {
+    const key=[info.ino,info.size,info.mtimeMs,info.ctimeMs,spec.sha256].join(':')
+    const known=cacheEntries.get(file)
+    if(known?.key===key)return known.kind
+    let kind='other'
+    if(info.size===spec.size && await manager.hashFile(file)===spec.sha256)return 'pinned'
+    if(info.size<22 || info.size>256*1024*1024)return 'unknown'
+    const AdmZip=require('adm-zip')
+    const bytes=await fs.readFile(file)
+    try {
+        const zip=new AdmZip(bytes)
+        const neo=metadata(zip,'META-INF/neoforge.mods.toml')
+        const forge=metadata(zip,'META-INF/mods.toml')
+        const id=/^\s*modId\s*=\s*["']automodpack["']\s*(?:#.*)?$/im
+        if(id.test(neo)||id.test(forge))kind='manual'
+        else {
+            const fabric=metadata(zip,'fabric.mod.json')
+            if(fabric && JSON.parse(fabric)?.id==='automodpack')kind='fabric'
+            else if(!neo && !forge && !fabric)kind='unknown'
+        }
+    }catch{kind='unknown'}
+    if(cacheEntries.size>=2048)cacheEntries.clear()
+    cacheEntries.set(file,{key,kind})
+    return kind
+}
+async function scan(modsDir,spec) {
     validateSpec(spec)
     let entries
-    try {
-        entries = await fs.readdir(modsDir)
-    } catch (error) {
-        if (error.code === 'ENOENT') return 'missing'
-        throw error
+    try { entries=await fs.readdir(modsDir) }
+    catch(error){if(error.code==='ENOENT')return [];throw error}
+    const matches=[]
+    for(const name of entries.sort()){
+        if(!/\.jar$/i.test(name))continue
+        const file=path.join(modsDir,name)
+        const info=await fs.lstat(file)
+        const named=/^auto[-_ ]?modpack(?:[^a-z]|$)/i.test(name)
+        const kind=info.isFile()?await identify(file,info,spec):'unknown'
+        if(kind==='manual'||kind==='pinned'||kind==='fabric')matches.push({name,kind})
+        else if(name.toLowerCase()===spec.fileName.toLowerCase() || (named && kind==='unknown')){
+            matches.push({name,kind:kind==='unknown' && info.isFile() && info.size<22 ? 'broken':'unrecognized'})
+        }
     }
-    // Never delete or replace existing mods. Avoid known duplicate AutoModpack filenames.
-    const matches = entries.filter(name => /^auto[-_ ]?modpack(?:[-_. ].*)?\.jar$/i.test(name))
-    if (!matches.length) return 'missing'
-    if (matches.length !== 1 || matches[0].toLowerCase() !== spec.fileName.toLowerCase()) return 'conflict'
-    const file = path.join(modsDir, matches[0])
-    const info = await fs.lstat(file)
-    if (!info.isFile() || info.size !== spec.size) return 'invalid'
-    return await manager.hashFile(file) === spec.sha256 ? 'ready' : 'invalid'
+    return matches
 }
-
+async function status(modsDir,spec) {
+    const matches=await scan(modsDir,spec)
+    if(!matches.length)return 'missing'
+    if(matches.length>1)return 'conflict'
+    const {kind,name}=matches[0]
+    if(kind==='pinned'||kind==='manual')return 'ready'
+    if(kind==='broken' && name.toLowerCase()===spec.fileName.toLowerCase())return 'invalid'
+    return 'conflict'
+}
+async function explainConflict(modsDir,spec) {
+    const matches=await scan(modsDir,spec)
+    const names=matches.map(m=>m.name).join(', ')
+    if(matches.length>1)throw new AutoModpackError('Mais de um AutoModpack em mods: '+names+'. Deixe apenas uma cópia ativa. Para desativar uma, troque .jar por .jar.disabled.')
+    if(matches[0]?.kind==='fabric')throw new AutoModpackError(names+' só declara suporte ao Fabric. Use a edição compatível com NeoForge.')
+    throw new AutoModpackError('Não foi possível identificar o AutoModpack em '+names+'. Confira se o JAR está completo e é compatível com NeoForge. O arquivo foi preservado.')
+}
 function assertInstallable(state) {
     if (state === 'conflict') {
-        throw new AutoModpackError('Há outra versão ou uma cópia duplicada do AutoModpack na pasta de mods. Mova-a para um backup antes de continuar.')
+        throw new AutoModpackError('A pasta de mods mudou durante o download. Confira as cópias do AutoModpack e tente de novo.')
     }
     if (state === 'invalid') {
-        throw new AutoModpackError('O AutoModpack existente não corresponde ao arquivo oficial. Mova-o para um backup e tente novamente.')
+        throw new AutoModpackError('O AutoModpack está incompleto. Use Verificar e reparar para salvar um backup antes de restaurar a versão padrão.')
     }
 }
 
@@ -74,6 +126,7 @@ async function runInstall(modsDir,spec,fetchFile,options,allowRepair) {
 }
 async function installInternal(modsDir,spec,fetchFile,{report=()=>{}}={},allowRepair) {
     const before=await status(modsDir,spec)
+    if(before==='conflict')await explainConflict(modsDir,spec)
     if(before==='ready')return {installed:false}
     if(!(allowRepair&&before==='invalid'))assertInstallable(before)
     // Download and verify before moving a corrupt file; never replace a different

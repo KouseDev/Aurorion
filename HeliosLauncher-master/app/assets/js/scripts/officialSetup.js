@@ -5,6 +5,10 @@ const setupProgress = document.getElementById('aurorionSetupProgress')
 const downloadDetails=document.getElementById('aurorionDownloadDetails')
 const setupClose = document.getElementById('aurorionSetupClose')
 const setupRetry = setupDialog.querySelector('[data-setup-action="prepare-launch"]')
+const setupMods = setupDialog.querySelector('[data-setup-action="open-mods"]')
+setupMods.addEventListener('click',async()=>{
+    if(!setupBusy)await window.aurorion.action('open-mods').catch(()=>{setupFeedback.textContent='Não foi possível abrir a pasta de mods.'})
+})
 const setupOpen = setupDialog.querySelector('[data-setup-action="official-launcher"]')
 const setupDownload = setupDialog.querySelector('[data-setup-action="download-minecraft"]')
 const setupSteps = Array.from(setupDialog.querySelectorAll('[data-step]'))
@@ -84,7 +88,7 @@ async function startPreparation() {
     setupDialog.dataset.state = 'working'
     document.getElementById('aurorionSetupTitle').textContent = setupAction==='repair-game'?'Verificando arquivos':'Preparando sua jornada'
     setupClose.disabled = true
-    setupRetry.hidden = setupOpen.hidden = setupDownload.hidden = true
+    setupMods.hidden = setupRetry.hidden = setupOpen.hidden = setupDownload.hidden = true
     setupProgress.hidden = false
     renderProgress({ stage: 0, message: 'Verificando a instalação...', percent: null })
     try {
@@ -100,6 +104,7 @@ async function startPreparation() {
             if (result.close) setTimeout(() => window.aurorion.action('close-after-game'), 500)
         } else {
             setupRetry.hidden = false
+            setupMods.hidden = !/AutoModpack|NeoForge|\.jar/i.test(result.message)
             setupOpen.hidden = !result.needsLauncher
             setupDownload.hidden = !result.needsLauncher
         }

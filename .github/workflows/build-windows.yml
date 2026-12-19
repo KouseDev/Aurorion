@@ -46,7 +46,7 @@ jobs:
           }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: Aurorion-Launcher-Windows-v0.6.0
+          name: Aurorion-Launcher-Windows-v0.6.1
           path: |
             HeliosLauncher-master/dist/*.exe
             HeliosLauncher-master/dist/*.sha256
@@ -63,7 +63,7 @@ jobs:
           }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: Aurorion-Launcher-MSIX-development-v0.6.0
+          name: Aurorion-Launcher-MSIX-development-v0.6.1
           path: |
             HeliosLauncher-master/dist/store/*.msix
             HeliosLauncher-master/dist/store/*.sha256
