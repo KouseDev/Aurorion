@@ -1,3 +1,15 @@
+# Aurorion Launcher 0.6.2 — prévia de desenvolvimento
+
+- Mantém a interface, autenticação Microsoft própria e Minecraft 1.21.1 / NeoForge 21.1.250 / AutoModpack 5.0.0-rc.7.
+- Melhor acompanhamento da inicialização (até 60 segundos), diagnóstico local de possíveis falhas e botão para abrir logs e relatórios.
+- Verificação dos arquivos gerados do NeoForge antes de jogar, menos gravações repetidas, concorrência automática consciente da memória e preservação das opções gráficas.
+- Renovação silenciosa do login local e cancelamento da autenticação.
+- Sem assinatura pública ou atualização automática. A 0.6.1 teve funcionamento real confirmado pelo mantenedor; a 0.6.2 exige teste em máquinas reais, inclusive do fechamento inesperado relatado.
+
+Build de teste: [GitHub Actions](https://github.com/KouseDev/Aurorion/actions/workflows/build-windows.yml). Não desative as proteções do Windows.
+
+---
+
 # Aurorion Launcher 0.4.2 — Windows preview
 
 **Unsigned experimental build / Prévia de testes não assinada**

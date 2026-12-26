@@ -28,12 +28,12 @@ npm ci
 npm run dist:win
 ```
 
-O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.6.1.exe`. A build de prévia não possui assinatura digital; o caminho de assinatura verificada está preparado separadamente. Não há publicação automática nem mecanismo de atualização ativo. Veja [assinatura de código Windows](docs/WINDOWS-SIGNING.md).
+O arquivo gerado fica em `dist/Aurorion-Launcher-setup-0.6.2.exe`. A build de prévia não possui assinatura digital; o caminho de assinatura verificada está preparado separadamente. Não há publicação automática nem mecanismo de atualização ativo. Veja [assinatura de código Windows](docs/WINDOWS-SIGNING.md).
 
-## Como jogar na prévia 0.6.0 (Windows x64)
+## Como jogar na prévia 0.6.2 (Windows x64)
 
-1. Clique em Entrar com Microsoft ou em Jogar → Entrar e jogar. A sessão local será renovada quando disponível. Para escolher outra conta, clique em Trocar de conta.
-2. Conclua o login no navegador. O aplicativo verifica a licença e o perfil Java antes de preparar o jogo. Em Configurações, use Remover login local para apagar o acesso salvo.
+1. A sessão local é renovada silenciosamente ao abrir o launcher, quando disponível. Caso seja necessário, clique em Entrar com Microsoft ou em Jogar → Entrar e jogar. Para escolher outra conta, clique em Trocar de conta.
+2. Conclua o login no navegador; se desistir, clique em Cancelar no launcher. O aplicativo verifica a licença e o perfil Java antes de preparar o jogo. Em Configurações, use Remover login local para apagar o acesso salvo.
 3. Aguarde a preparação do Java 21, Minecraft e NeoForge. Confirme a impressão digital do AutoModpack com a administração do servidor e reinicie o jogo pelo Aurorion quando solicitado.
 
 Ao jogar ou reparar, o Aurorion identifica o AutoModpack nos metadados dos JARs em %APPDATA%/Aurorion/game/mods. Uma cópia local identificada é preservada, mesmo renomeada. Use apenas mods de origem confiável para NeoForge 1.21.1. Se houver duas cópias, desative uma com a extensão .jar.disabled. Sem cópia reconhecida nem conflito, o launcher baixa a versão padrão com SHA-256.
@@ -43,6 +43,14 @@ Versão fixada: [AutoModpack 5.0.0-rc.7 no Modrinth](https://modrinth.com/mod/au
 Documentação oficial: [Instalar NeoForge](https://docs.neoforged.net/user/docs/client/) · [Minecraft Launcher](https://www.minecraft.net/pt-br/download).
 
 A verificação local lê o manifesto de versão NeoForge e verifica o arquivo AutoModpack, sem ler credenciais. Ela não garante a instalação completa do NeoForge, a seleção do perfil, a ausência de mods conflitantes com nomes alterados ou a compatibilidade com o servidor. A abertura do launcher pelo menu Iniciar depende de ele estar instalado e registrado no Windows. Caso não abra, inicie manualmente. A seleção do perfil no Minecraft Launcher e a entrada no Multiplayer continuam manuais; a criação do perfil é automática.
+
+## Versão 0.6.2 — estabilidade e desempenho
+
+- Acompanha a inicialização do Minecraft por até 60 segundos, ou até detectar uma tentativa de conexão e um breve intervalo sem encerramento. Não equivale à confirmação de entrada no servidor. Se o Minecraft fecha nesse período, a interface indica o código de saída e, quando identificável, uma categoria de falha.
+- Os diagnósticos registram apenas etapas, códigos e categorias; os logs e relatórios originais permanecem na pasta do jogo. Se o jogo fechar após o período de acompanhamento e o launcher tiver sido encerrado, consulte `%APPDATA%/Aurorion/game/logs/latest.log`, `crash-reports` e possíveis `hs_err_pid*.log`. Remova dados pessoais e tokens antes de compartilhar.
+- Verifica os arquivos gerados do NeoForge a cada preparação; arquivos incompatíveis com o baseline anterior são preservados em backups e o instalador oficial os restaura. Nenhum mod pessoal ou mundo é removido por essa rotina.
+- Reduz gravações de manifestos e DLLs intactos, adapta a concorrência dos downloads à memória disponível e preserva configurações gráficas ajustadas no Minecraft após aplicar o preset (subsequentes alterações do preset voltam a aplicá-lo).
+- Conserva o visual, o Client ID do projeto, a versão do jogo, a instalação isolada e as preferências existentes. Não adiciona dependências de runtime ou atualização automática. O instalador segue como prévia não assinada; medir RAM e testar a causa específica de encerramento em Windows continuam necessários.
 
 ## Versão 0.5.1 — preparação para Microsoft Store
 
@@ -76,7 +84,7 @@ Em **Configurações → Personalizar**, escolha um fundo JPG, PNG ou WebP está
 
 ### Verificação do instalador
 
-O instalador de testes ainda não é assinado digitalmente. Isso pode provocar avisos de reputação do Windows; não conclua que uma detecção de malware é um falso positivo. Mantenha o antivírus ativado. A compilação publica um arquivo de SHA-256 ao lado do EXE; para comparar no PowerShell, execute `Get-FileHash .\Aurorion-Launcher-setup-0.6.1.exe -Algorithm SHA256` e confira o resultado com o arquivo .sha256. O hash verifica a integridade da cópia, não comprova ausência de malware ou identidade do editor.
+O instalador de testes ainda não é assinado digitalmente. Isso pode provocar avisos de reputação do Windows; não conclua que uma detecção de malware é um falso positivo. Mantenha o antivírus ativado. A compilação publica um arquivo de SHA-256 ao lado do EXE; para comparar no PowerShell, execute `Get-FileHash .\Aurorion-Launcher-setup-0.6.2.exe -Algorithm SHA256` e confira o resultado com o arquivo .sha256. O hash verifica a integridade da cópia, não comprova ausência de malware ou identidade do editor.
 
 Se houver bloqueio, consulte o Histórico de proteção em Segurança do Windows, anote o nome da detecção e o arquivo afetado, e solicite uma análise pelo [portal de envio de arquivos da Microsoft](https://www.microsoft.com/en-us/wdsi/filesubmission). Não crie exclusões nem desative a proteção. A assinatura digital e o processo de distribuição confiável continuam pendentes.
 

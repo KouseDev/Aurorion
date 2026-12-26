@@ -28,10 +28,11 @@ function validate(input = {}, totalBytes) {
         displayMode:['default','windowed','fullscreen'].includes(input.displayMode)?input.displayMode:'default',
         downloadConcurrency:Number.isInteger(input.downloadConcurrency)&&input.downloadConcurrency>=1&&input.downloadConcurrency<=5?input.downloadConcurrency:'auto' }
 }
-function downloadConcurrency(settings,totalBytes=os.totalmem()){
+function downloadConcurrency(settings,totalBytes=os.totalmem(),freeBytes=os.freemem()){
     const requested=settings?.downloadConcurrency
     if(Number.isInteger(requested)&&requested>=1&&requested<=5)return requested
-    return limits(totalBytes).total<10000?3:5
+    const total=limits(totalBytes).total,free=Math.floor(freeBytes/MiB)
+    return free<1536?1:free<3072||total<6000?2:total<10000?3:5
 }
 const filePath = appData => path.join(appData, 'Aurorion', 'performance.json')
 async function read(appData) {
@@ -63,6 +64,13 @@ async function graphics(game, settings) {
     if(settings.displayMode==='fullscreen'||settings.displayMode==='windowed')edits.fullscreen=String(settings.displayMode==='fullscreen')
     if(!Object.keys(edits).length)return
     const file = path.join(game, 'options.txt')
+    const marker = path.join(game,'.aurorion-graphics.json')
+    const fingerprint=JSON.stringify(edits)
+    // Apply the selected preset once (or when the settings change). Subsequent
+    // changes made inside Minecraft remain untouched; recreate missing options.
+    try{
+        if((await fs.lstat(file)).isFile()&&await fs.readFile(marker,'utf8')===fingerprint)return
+    }catch{}
     let existing = ''
     try { existing = await fs.readFile(file, 'utf8') } catch (error) { if (error.code !== 'ENOENT') throw error }
     const lines = existing.split(/\r?\n/).filter(Boolean)
@@ -72,11 +80,12 @@ async function graphics(game, settings) {
         else lines[i] = key + ':' + value
     }
     const next=lines.join('\n')+'\n'
-    if(next===existing)return
+    if(next===existing){await writeAtomic(marker,fingerprint);return}
     if (existing) {
         try { await fs.writeFile(file + '.aurorion-backup', existing, { flag: 'wx' }) }
         catch (error) { if (error.code !== 'EEXIST') throw error }
     }
     await writeAtomic(file,next)
+    await writeAtomic(marker,fingerprint)
 }
 module.exports = { downloadConcurrency, resolution, RESOLUTIONS, limits, validate, read, save, graphics, memoryArgs, writeAtomic }

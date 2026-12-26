@@ -1,6 +1,6 @@
 # Privacy policy / Política de privacidade
 
-**Last updated / Atualização: 2026-12-18 — versions 0.4.2–0.6.0 previews**
+**Last updated / Atualização: 2026-12-26 — versions 0.4.2–0.6.2 previews**
 
 ## English
 
@@ -20,6 +20,8 @@
 
 **Version 0.5.1 changes.** MSIX packaging preparation adds no application telemetry or new network requests. The Microsoft Store and Partner Center are separate services; any future Store distribution follows their own data practices, including identity verification of the developer.
 
+**Version 0.6.2 changes.** The launcher may attempt to renew its saved Microsoft session silently at startup; it will not open a browser unless interactive sign-in is requested. During game startup, it reads bounded portions of local Minecraft logs/reports to classify failures. The launcher's diagnostic log records exit codes and fixed categories, never raw game log contents or account tokens. No automatic upload or update is enabled.
+
 ## Português (Brasil)
 
 **Escopo.** Esta política descreve a prévia do Aurorion Launcher mantida neste repositório. O Minecraft Launcher, o jogo, o servidor Aurorion, o AutoModpack e os sites externos têm suas próprias práticas de privacidade.
@@ -37,3 +39,5 @@
 **Alterações da versão 0.5.0.** A interface reorganiza os recursos existentes e armazena localmente a preferência de concorrência de downloads gerenciados. Não adiciona consultas em segundo plano nem coleta de dados.
 
 **Alterações da versão 0.5.1.** A preparação do pacote MSIX não adiciona telemetria nem consultas do aplicativo. A Microsoft Store e o Partner Center são serviços separados com práticas de privacidade próprias.
+
+**Alterações da versão 0.6.2.** O launcher pode renovar a sessão Microsoft salva silenciosamente ao abrir; o navegador só é aberto para o login interativo. Durante a inicialização do jogo, lê trechos limitados dos logs e relatórios locais para categorizar falhas. O diagnóstico próprio registra códigos de saída e categorias fixas, sem copiar o conteúdo bruto dos logs nem tokens. Não há envio de logs ou atualização automática.

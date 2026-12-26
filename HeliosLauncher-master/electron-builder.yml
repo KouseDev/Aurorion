@@ -27,6 +27,7 @@ files:
   - 'app/assets/js/officiallauncher.js'
   - 'app/assets/js/automodpack.js'
   - 'app/assets/js/directGame.js'
+  - 'app/assets/js/gameStartup.js'
   - 'app/assets/js/downloadManager.js'
   - 'app/assets/js/managedJava.js'
   - 'app/assets/js/prepareGame.js'

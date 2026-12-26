@@ -71,14 +71,23 @@ ipcMain.handle('aurorion:external-link', async (event, url) => {
 
 let currentSession = null
 let signingIn = null
+let authController = null
+let authInteractive = false
 function accountName() {
     return currentSession?.expiresAt > Date.now()+60000 ? currentSession.name : null
 }
-async function signIn(appData, switchAccount = false) {
+async function signIn(appData, switchAccount = false, interactive = true) {
     if (!switchAccount && accountName()) return currentSession
-    const next = await microsoft.login(aurorion,appData,safeStorage,url=>shell.openExternal(url),fetch,switchAccount)
-    currentSession = next
-    return next
+    if(signingIn)throw new PreparationError('Aguarde a verificação da conta ou cancele o login.')
+    const controller=new AbortController()
+    authController=controller
+    authInteractive=interactive
+    signingIn=microsoft.login(aurorion,appData,safeStorage,url=>shell.openExternal(url),fetch,switchAccount,{signal:controller.signal,interactive})
+    try{
+        const next=await signingIn
+        if(next)currentSession=next
+        return next
+    }finally{signingIn=null;authController=null;authInteractive=false}
 }
 let preparation = null
 let closeAfterGameAllowed = false
@@ -106,13 +115,18 @@ function prepareOnce(event, independent = false, repair = false) {
                         await diagnostics.record(appData, repair?'repair-complete':'independent-prepared')
                         return {ok:true, independent:true, message:repair?'Verificação e reparação concluídas.':'Arquivos verificados com sucesso.'}
                     }
-                    report({stage:6,message:'Autenticando sua conta Microsoft pelo navegador...',percent:null})
+                    report({stage:6,message:'Verificando sua conta Microsoft...',percent:null,cancelLogin:true})
                     const session = await signIn(appData)
+                    report({stage:6,message:'Iniciando Minecraft…',percent:null})
                     const plan = directGame.buildLaunchPlan(prepared,session,aurorion)
-                    const pid = await directGame.spawnGame(plan)
-                    await diagnostics.record(appData,'game-started','PID '+pid)
+                    await diagnostics.record(appData,'game-launch','RAM '+settings.ram+' MiB')
+                    const result=await directGame.spawnGame(plan,undefined,{
+                        report,
+                        onLateExit:settings.closeAfterLaunch?undefined:details=>diagnostics.record(appData,'game-exit','code '+details.exit+' / '+details.cause)
+                    })
+                    await diagnostics.record(appData,'game-started','PID '+result.pid+' / '+(result.ready?'connection-attempt':'startup-observation-timeout'))
                     closeAfterGameAllowed = settings.closeAfterLaunch
-                    return {ok:true, name:session.name, independent:true, close:settings.closeAfterLaunch,message:'Minecraft iniciou. Boa jornada!'}
+                    return {ok:true, name:session.name, independent:true, close:settings.closeAfterLaunch,message:result.ready?'Minecraft iniciou. Boa jornada!':'Minecraft está executando; aguarde o carregamento do modpack.'}
                 }
                 const result = await prepareGame(appData, aurorion, report, {settings})
                 if (!result.ok) {await diagnostics.record(appData,'official-needs-initialization');return result}
@@ -122,8 +136,9 @@ function prepareOnce(event, independent = false, repair = false) {
                 return {ok:true, launcherOpened:opened.ok, close:closeAfterGameAllowed, message:'Instalação concluída. '+opened.message}
             } catch (error) {
                 // Do not log raw exceptions, request bodies, tokens or argument arrays.
+                if(error.gameExit)await diagnostics.record(appData,'game-exited-startup','code '+error.gameExit.exit+' / '+error.gameExit.cause)
                 await diagnostics.record(appData,'preparation-failed','stage '+lastStage+' / '+(error.code && /^[A-Z_0-9]+$/.test(error.code) ? error.code : 'ERROR'))
-                return {ok:false, message:error instanceof PreparationError || error instanceof autoModpack.AutoModpackError
+                return {ok:false, gameExited:!!error.gameExit, message:error instanceof PreparationError || error instanceof autoModpack.AutoModpackError
                     ? error.message : 'Não foi possível preparar o jogo. Verifique a conexão, o espaço em disco e se o Minecraft está fechado. Consulte Diagnóstico nas configurações.'}
             }
         })().finally(() => { preparation = null })
@@ -146,17 +161,31 @@ ipcMain.handle('aurorion:official-action', async (event, action) => {
             const error = await shell.openPath(diagnostics.file(appData))
             return {ok:!error,message:error?'Não foi possível abrir o diagnóstico.':'Diagnóstico aberto.'}
         }
+        case 'cancel-login':
+            if(authController)authController.abort()
+            return {ok:true,message:'Cancelando login…'}
+        case 'restore-direct':
+            if(process.platform!=='win32'||!microsoft.enabled(aurorion)||preparation||signingIn)return {ok:false}
+            try{
+                const restored=await signIn(appData,false,false)
+                return {ok:!!restored,name:restored?.name||null}
+            }catch{return {ok:false}}
         case 'login-direct':
         case 'switch-direct':
             if (process.platform !== 'win32' || !microsoft.enabled(aurorion)) return {ok:false,message:'Login indisponível.'}
-            if (preparation || signingIn) return {ok:false,message:'Aguarde a operação atual.'}
+            if(preparation)return {ok:false,message:'Aguarde a operação atual.'}
+            if(signingIn&&!authInteractive){
+                // A user-triggered login takes precedence over background refresh.
+                authController?.abort()
+                await signingIn.catch(()=>{})
+            }
+            if(signingIn)return {ok:false,message:'Aguarde a operação atual.'}
             try {
-                signingIn = signIn(appData,action === 'switch-direct')
-                const {name} = await signingIn
+                const {name} = await signIn(appData,action === 'switch-direct')
                 return {ok:true,name}
             } catch (error) {
                 return {ok:false,message:error instanceof PreparationError ? error.message : 'Não foi possível entrar. Verifique o navegador e tente novamente.'}
-            } finally { signingIn = null }
+            }
         case 'logout-direct':
             if (signingIn) return {ok:false,message:'Aguarde o login.'}
             if (preparation) return {ok:false,message:'Aguarde o término da preparação.'}

@@ -9,6 +9,10 @@ const setupMods = setupDialog.querySelector('[data-setup-action="open-mods"]')
 setupMods.addEventListener('click',async()=>{
     if(!setupBusy)await window.aurorion.action('open-mods').catch(()=>{setupFeedback.textContent='Não foi possível abrir a pasta de mods.'})
 })
+const setupLogs = setupDialog.querySelector('[data-setup-action="open-game"]')
+setupLogs.addEventListener('click',async()=>{if(!setupBusy)await window.aurorion.action('open-game').catch(()=>{})})
+const setupCancelLogin=setupDialog.querySelector('[data-setup-action="cancel-login"]')
+setupCancelLogin.addEventListener('click',()=>{setupCancelLogin.disabled=true;window.aurorion.action('cancel-login').catch(()=>{})})
 const setupOpen = setupDialog.querySelector('[data-setup-action="official-launcher"]')
 const setupDownload = setupDialog.querySelector('[data-setup-action="download-minecraft"]')
 const setupSteps = Array.from(setupDialog.querySelectorAll('[data-step]'))
@@ -31,6 +35,14 @@ function updateAccount(name) {
 window.aurorion.getPerformance().then(result => {
     directAvailable = result.directEnabled
     updateAccount(result.name)
+    if(directAvailable&&!result.name){
+        window.aurorion.action('restore-direct').then(restored=>{
+            if(restored.ok){
+                updateAccount(restored.name)
+                if(accountDialog.open&&!accountLogin.disabled)accountFeedback.textContent='Conta restaurada: '+restored.name+'.'
+            }
+        }).catch(()=>{})
+    }
 }).catch(()=>updateAccount(null))
 function openAccount(play) {
     playAfterLogin = play
@@ -40,10 +52,17 @@ function openAccount(play) {
     accountDialog.showModal()
 }
 accountButton.addEventListener('click',()=>openAccount(false))
-accountClose.addEventListener('click',()=>accountDialog.close())
-accountDialog.addEventListener('cancel',event=>{if(accountLogin.disabled)event.preventDefault()})
+function cancelAccount(){
+    if(!accountLogin.disabled){accountDialog.close();return}
+    accountClose.disabled=true
+    accountFeedback.textContent='Cancelando login…'
+    window.aurorion.action('cancel-login').catch(()=>{})
+}
+accountClose.addEventListener('click',cancelAccount)
+accountDialog.addEventListener('cancel',event=>{if(accountLogin.disabled){event.preventDefault();cancelAccount()}})
 async function connectAccount(switchUser) {
-    accountLogin.disabled = accountSwitch.disabled = accountClose.disabled = true
+    accountLogin.disabled = accountSwitch.disabled = true
+    accountClose.disabled=false;accountClose.textContent='Cancelar'
     accountFeedback.textContent = 'Verificando sua conta… Se o navegador abrir, conclua o login por lá.'
     try {
         const result = await window.aurorion.action(switchUser?'switch-direct':'login-direct')
@@ -52,7 +71,7 @@ async function connectAccount(switchUser) {
         accountDialog.close()
         if (playAfterLogin) await showOfficialSetup(true)
     } catch {accountFeedback.textContent='Não foi possível entrar. Tente novamente.'}
-    finally {accountLogin.disabled = accountSwitch.disabled = accountClose.disabled = false}
+    finally {accountLogin.disabled = accountSwitch.disabled = accountClose.disabled = false;accountClose.textContent='Voltar'}
 }
 accountLogin.addEventListener('click',()=>connectAccount(false))
 accountSwitch.addEventListener('click',()=>connectAccount(true))
@@ -63,7 +82,9 @@ const formatBytes=value=>{
     return Math.round(value/1024)+' KB'
 }
 const formatEta=seconds=>seconds>=60?Math.ceil(seconds/60)+' min':Math.max(1,seconds)+' s'
-function renderProgress({ stage, message, percent, download }) {
+function renderProgress({ stage, message, percent, download, cancelLogin }) {
+    setupCancelLogin.hidden=!cancelLogin
+    setupCancelLogin.disabled=false
     setupFeedback.textContent = message
     setupFeedback.dataset.error = 'false'
     if (Number.isInteger(percent)) setupProgress.value = Math.max(0, Math.min(100, percent))
@@ -88,7 +109,7 @@ async function startPreparation() {
     setupDialog.dataset.state = 'working'
     document.getElementById('aurorionSetupTitle').textContent = setupAction==='repair-game'?'Verificando arquivos':'Preparando sua jornada'
     setupClose.disabled = true
-    setupMods.hidden = setupRetry.hidden = setupOpen.hidden = setupDownload.hidden = true
+    setupMods.hidden = setupRetry.hidden = setupOpen.hidden = setupDownload.hidden = setupLogs.hidden = true
     setupProgress.hidden = false
     renderProgress({ stage: 0, message: 'Verificando a instalação...', percent: null })
     try {
@@ -104,6 +125,7 @@ async function startPreparation() {
             if (result.close) setTimeout(() => window.aurorion.action('close-after-game'), 500)
         } else {
             setupRetry.hidden = false
+            setupLogs.hidden = !result.gameExited
             setupMods.hidden = !/AutoModpack|NeoForge|\.jar/i.test(result.message)
             setupOpen.hidden = !result.needsLauncher
             setupDownload.hidden = !result.needsLauncher
@@ -117,6 +139,7 @@ async function startPreparation() {
         setupBusy = false
         setupClose.disabled = false
         setupProgress.hidden = true
+        setupCancelLogin.hidden=true
         downloadDetails.hidden=true
     }
 }

@@ -10,6 +10,7 @@ const { ensureNeoForge, assertClosed } = require('./prepareGame')
 const { install, repair:repairModpack } = require('./automodpack')
 const { ensureServer } = require('./serverlist')
 const performance = require('./performance')
+const startup = require('./gameStartup')
 const fail = message => new PreparationError(message)
 const manifestUrl = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'
 const origins = new Set(['https://piston-meta.mojang.com','https://piston-data.mojang.com','https://launchermeta.mojang.com','https://launcher.mojang.com','https://libraries.minecraft.net','https://resources.download.minecraft.net','https://maven.neoforged.net'])
@@ -52,7 +53,7 @@ async function downloadBatch(entries,fetchFile,report,concurrency=4) {
         if(!await verified(file,spec))missing.push([file,spec])
         checked++
         if(Date.now()-lastCheck>=350||checked===entries.length){lastCheck=Date.now();report(Math.floor(checked*100/entries.length),null)}
-    },()=>{},concurrency)
+    },()=>{},Math.min(3,concurrency))
     if(!missing.length)return {checked:entries.length,repaired:0}
     const total=missing.reduce((sum,[,spec])=>sum+spec.size,0)
     const update=downloadsManager.meter(total,stats=>report(stats.percent,stats))
@@ -126,7 +127,7 @@ async function saveGeneratedHashes(root,files) {
 }
 // Only the private installation is repaired; never touch .minecraft, worlds or
 // arbitrary mod files. A legacy installation without a baseline is regenerated
-// once during explicit repair, using the pinned official NeoForge installer.
+// once, using the pinned official NeoForge installer. Run before every launch.
 async function quarantineDamagedLoader(root,manifest,version,files) {
     let baseline={}
     try {baseline=await readJson(digestFile(root))}catch{}
@@ -174,7 +175,10 @@ async function prepareIndependent(appData,config,report = () => {},deps = {}) {
     const vanilla = JSON.parse(buf)
     if (vanilla.id !== version || vanilla.javaVersion.majorVersion !== 21) throw fail('Versão Minecraft incorreta.')
     const baseDir = path.join(dirs.minecraft,'versions',version)
-    await performance.writeAtomic(path.join(baseDir,version+'.json'),buf)
+    const manifestFile=path.join(baseDir,version+'.json')
+    const manifestInfo=await fs.lstat(manifestFile).catch(()=>null)
+    const cachedManifest=manifestInfo?.isFile()&&manifestInfo.size===buf.length?await fs.readFile(manifestFile).catch(()=>null):null
+    if(!cachedManifest?.equals(buf))await performance.writeAtomic(manifestFile,buf)
     await downloadSingle(path.join(baseDir,version+'.jar'),vanilla.downloads.client,fetchFile,stats=>progress(2,'Baixando Minecraft...',stats.percent,stats))
     // The installer expects a profile file. This is a synthetic file in our own
     // directory, never an account or profile from .minecraft.
@@ -184,8 +188,7 @@ async function prepareIndependent(appData,config,report = () => {},deps = {}) {
     const id = 'neoforge-'+config.server.neoForgeVersion
     const loaderPath=path.join(dirs.minecraft,'versions',id,id+'.json')
     const generated=generatedPaths(dirs.minecraft)
-    let force=false
-    if(deps.repair)force=await quarantineDamagedLoader(dirs.minecraft,loaderPath,config.server.neoForgeVersion,generated)
+    const force=await quarantineDamagedLoader(dirs.minecraft,loaderPath,config.server.neoForgeVersion,generated)
     const installed=await (deps.ensureNeoForge || ensureNeoForge)(dirs,config.server,config.neoForgeInstaller,javaExe,(msg,percentage,stats)=>progress(2,msg,percentage,stats),{force})
     const loader = await readJson(loaderPath)
     validateLoader(loader,config.server.neoForgeVersion)
@@ -243,7 +246,11 @@ async function prepareIndependent(appData,config,report = () => {},deps = {}) {
             nativeNames.add(key)
             const data=entry.getData()
             if(data.length!==entry.header.size)throw fail('Tamanho inválido da biblioteca nativa.')
-            await performance.writeAtomic(safePath(natives,name),data)
+            const destination=safePath(natives,name)
+            // Avoid rewriting intact DLLs on each launch; compare exact bytes.
+            const info=await fs.lstat(destination).catch(()=>null)
+            const current=info?.isFile()&&info.size===data.length?await fs.readFile(destination).catch(()=>null):null
+            if(!current?.equals(data))await performance.writeAtomic(destination,data)
         }
     }
     // Forge 1.17+ loads the patched Minecraft via its own module resolver,
@@ -297,24 +304,35 @@ function buildLaunchPlan(prepared,session,config) {
 const quote = arg => '"'+arg.replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"'
 // JVM args can exceed the Windows command line maximum. Write only non-secret
 // JVM args to an argfile. The access token is never written to that file or logs.
-async function spawnGame(plan,spawnProcess = spawn) {
+async function spawnGame(plan,spawnProcess = spawn,{report=()=>{},observeOptions={},onLateExit}={}) {
     const argFile = path.join(plan.cwd,'aurorion-jvm.args')
     await performance.writeAtomic(argFile,plan.jvm.map(quote).join('\n')+'\n')
+    const previous=await startup.snapshot(startup.latest(plan.cwd)),started=Date.now()
     const exe = path.join(path.dirname(plan.javaExe),'javaw.exe')
-    const child = spawnProcess(exe,['@'+argFile,plan.mainClass,...plan.game],{cwd:plan.cwd,detached:true,stdio:'ignore',windowsHide:true})
-    await new Promise((resolve,reject)=>{
-        child.once('error',reject)
-        child.once('spawn',resolve)
-    })
-    // Grace period catches immediate JVM startup failures. Later crashes remain
-    // available in Minecraft's own logs/crash-reports directory.
-    await new Promise((resolve,reject)=>{
-        const timer = setTimeout(()=>{child.removeListener('exit',early);resolve()},7000)
-        function early(code) {clearTimeout(timer);reject(fail('Minecraft encerrou durante a inicialização (código '+code+').'))}
-        child.once('exit',early)
-        if (child.exitCode !== null) early(child.exitCode)
-    })
-    child.unref()
-    return child.pid
+    let child
+    try{
+        child=spawnProcess(exe,['@'+argFile,plan.mainClass,...plan.game],{cwd:plan.cwd,detached:true,stdio:'ignore',windowsHide:true})
+        await new Promise((resolve,reject)=>{
+            child.once('error',reject)
+            child.once('spawn',resolve)
+        })
+    }catch{throw fail('Não foi possível iniciar o Java. Use Verificar e reparar.')}
+    report({stage:6,message:'Minecraft carregando. Aguardando a inicialização…',percent:null})
+    try{
+        const result=await startup.observe(child,()=>startup.newLog(plan.cwd,previous,started),observeOptions)
+        if(result.exited){
+            const details=await startup.describeExit(plan.cwd,previous,started,result.code,result.signal)
+            const error=fail(details.message)
+            error.gameExit={cause:details.cause,exit:details.exit}
+            throw error
+        }
+        if(onLateExit){
+            child.once('exit',async(code,signal)=>{
+                try{await onLateExit(await startup.describeExit(plan.cwd,previous,started,code,signal))}catch{}
+            })
+        }
+        return {pid:child.pid,ready:result.ready}
+    }finally{child.unref()}
 }
+
 module.exports = { directDirs, safePath, verified, download, allowed, selectedLibraries, prepareIndependent, expandArgs, buildLaunchPlan, spawnGame, validateLoader, downloadBatch, generatedPaths, saveGeneratedHashes, quarantineDamagedLoader }
